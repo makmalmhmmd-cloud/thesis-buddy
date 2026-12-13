@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Thesis Buddy">
+<meta name="theme-color" content="#FBF6EF">
+<title>Thesis Buddy</title>
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.svg">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#FBF6EF; --card:#FFFFFF; --ink:#3B3330; --soft:#8A7F78; --line:#EADFD3;
+  --pink:#E07A9B; --pink-soft:#FBE3EA; --sage:#7FA77A; --sage-dark:#4F7A4B; --pot:#C98B6B;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:Nunito,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+button{font-family:inherit;cursor:pointer;border:none}
+.app{height:100%;display:grid;grid-template-columns:minmax(260px,42%) 1fr;gap:28px;padding:max(28px,env(safe-area-inset-top)) max(32px,env(safe-area-inset-right)) max(28px,env(safe-area-inset-bottom)) max(32px,env(safe-area-inset-left))}
+.plant-side{display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--card);border-radius:28px;border:1px solid var(--line);position:relative;overflow:hidden}
+.plant-side svg{width:100%;max-height:78%}
+.plant-caption{font-size:15px;color:var(--soft);text-align:center;margin-top:6px;padding:0 16px}
+.right{display:flex;flex-direction:column;gap:18px;min-height:0}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+h1{font-family:Fraunces,serif;font-weight:600;font-size:clamp(26px,3.6vw,40px);margin:0;line-height:1.15}
+.sub{color:var(--soft);font-size:16px;margin-top:4px}
+.gear{background:none;color:var(--soft);font-size:22px;padding:6px 8px;border-radius:12px}
+.daily{background:var(--pink-soft);border-radius:20px;padding:18px 22px;font-family:Fraunces,serif;font-size:clamp(17px,2vw,21px);line-height:1.45;color:#7A3550}
+.daily small{display:block;font-family:Nunito,sans-serif;font-size:13px;color:#A2577A;margin-top:8px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px}
+.stat b{display:block;font-size:clamp(24px,3vw,32px);font-family:Fraunces,serif;font-weight:600}
+.stat span{font-size:13px;color:var(--soft)}
+.actions{display:grid;grid-template-columns:1.4fr 1fr;gap:12px;margin-top:auto}
+.btn{border-radius:20px;padding:20px;font-size:18px;font-weight:700}
+.btn-main{background:var(--sage-dark);color:#fff}
+.btn-alt{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.week{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px;display:grid;grid-template-columns:repeat(7,1fr);gap:8px;align-items:end;flex:1;min-height:110px;max-height:220px}
+.wk{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:6px}
+.wk i{display:block;width:60%;max-width:34px;border-radius:8px;background:var(--sage);min-height:6px}
+.wk.today i{background:var(--pink)}
+.wk span{font-size:12px;color:var(--soft)}
+.wk b{font-size:13px;color:var(--ink)}
+.btn-notes{background:none;color:var(--pink);font-weight:700;font-size:15px;padding:6px;align-self:flex-start}
+.overlay{position:fixed;inset:0;background:rgba(59,51,48,.35);display:none;align-items:center;justify-content:center;padding:24px;z-index:10}
+.overlay.show{display:flex}
+.sheet{background:var(--card);border-radius:28px;padding:28px;width:min(560px,100%);max-height:90%;overflow:auto;-webkit-user-select:text;user-select:text}
+.sheet h2{font-family:Fraunces,serif;font-weight:600;margin:0 0 14px;font-size:26px}
+.choice{display:grid;gap:10px}
+.choice button{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:16px;font-size:17px;text-align:left;color:var(--ink)}
+.choice button em{display:block;font-style:normal;color:var(--soft);font-size:14px;margin-top:2px}
+.close{background:none;color:var(--soft);font-size:15px;margin-top:16px;padding:8px}
+.note-card{background:var(--pink-soft);border-radius:22px;padding:26px;font-family:Fraunces,serif;font-size:22px;line-height:1.5;color:#7A3550}
+.note-card .from{font-family:Nunito,sans-serif;font-size:15px;margin-top:14px;color:#A2577A}
+.note-label{font-size:14px;color:var(--soft);margin-bottom:10px;text-transform:none}
+.note-list .item{border-bottom:1px solid var(--line);padding:14px 0}
+.note-list .item:last-child{border:none}
+.note-list .when{font-size:13px;color:var(--soft)}
+.note-list .txt{font-family:Fraunces,serif;font-size:18px;line-height:1.45;margin-top:4px}
+.locked{color:var(--soft);font-size:15px;margin-top:12px}
+.focus{position:fixed;inset:0;background:#2E3A2D;color:#F1EDE4;display:none;flex-direction:column;align-items:center;justify-content:center;z-index:20;gap:18px}
+.focus.show{display:flex}
+.ring{position:relative;width:min(56vh,56vw);height:min(56vh,56vw)}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .time{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:Fraunces,serif;font-size:clamp(48px,9vh,88px)}
+.ring .time small{font-family:Nunito,sans-serif;font-size:16px;opacity:.7;margin-top:6px}
+.focus .row{display:flex;gap:12px}
+.focus button{background:rgba(255,255,255,.12);color:#F1EDE4;border-radius:16px;padding:14px 22px;font-size:16px;font-weight:700}
+.breathe{animation:breathe 6s ease-in-out infinite}
+@keyframes breathe{0%,100%{opacity:.55}50%{opacity:1}}
+.form label{display:block;font-size:14px;color:var(--soft);margin:14px 0 6px}
+.form input{width:100%;font-size:17px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);font-family:inherit;background:var(--bg);color:var(--ink)}
+.form .danger{background:none;color:#B4463F;font-weight:700;font-size:15px;margin-top:18px;padding:8px 0}
+.save{background:var(--sage-dark);color:#fff;border-radius:14px;padding:14px 20px;font-size:16px;font-weight:700;margin-top:18px}
+.heart{position:fixed;bottom:-40px;font-size:28px;color:var(--pink);pointer-events:none;z-index:30;animation:floatUp 3.2s ease-out forwards}
+@keyframes floatUp{0%{transform:translateY(0) scale(.6);opacity:0}15%{opacity:1}100%{transform:translateY(-105vh) scale(1.2);opacity:0}}
+@media (orientation:portrait){
+  .app{grid-template-columns:1fr;grid-template-rows:40% 1fr}
+}
+@media (prefers-reduced-motion:reduce){.breathe,.heart{animation:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="plant-side">
+    <svg id="plant" viewBox="0 0 300 380" aria-label="Her thesis plant"></svg>
+    <div class="plant-caption" id="plantCaption"></div>
+  </div>
+  <div class="right">
+    <div class="top">
+      <div>
+        <h1 id="greeting">Hello</h1>
+        <div class="sub" id="dateLine"></div>
+      </div>
+      <button class="gear" id="gearBtn" aria-label="Settings">&#9881;</button>
+    </div>
+    <div class="daily" id="daily"></div>
+    <div class="stats">
+      <div class="stat"><b id="statToday">0</b><span>sessions today</span></div>
+      <div class="stat"><b id="statTotal">0</b><span>sessions in total</span></div>
+      <div class="stat"><b id="statDays">-</b><span id="statDaysLabel">days to go</span></div>
+    </div>
+    <div class="week" id="week"></div>
+    <button class="btn-notes" id="notesBtn">&#9825; Notes from Akmal</button>
+    <div class="actions">
+      <button class="btn btn-main" id="focusBtn">Start a writing sprint</button>
+      <button class="btn btn-alt" id="doneBtn">I finished something</button>
+    </div>
+  </div>
+</div>
+
+<div class="focus" id="focus">
+  <div class="ring">
+    <svg viewBox="0 0 200 200">
+      <circle cx="100" cy="100" r="88" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="8"/>
+      <circle id="ringFg" class="breathe" cx="100" cy="100" r="88" fill="none" stroke="#A8C9A2" stroke-width="8" stroke-linecap="round" stroke-dasharray="553" stroke-dashoffset="0"/>
+    </svg>
+    <div class="time"><span id="timeLeft">25:00</span><small id="focusMsg">One sentence at a time</small></div>
+  </div>
+  <div class="row">
+    <button id="pauseBtn">Pause</button>
+    <button id="stopBtn">End early</button>
+  </div>
+</div>
+
+<div class="overlay" id="overlay"><div class="sheet" id="sheet"></div></div>
+
+<script>
+/* ============ EDIT THIS PART ============ */
+const CONFIG = {
+  herName: "Aqila",
+  fromName: "Akmal",
+  focusMinutes: 25,
+  deadlineLabel: "days to submission",
+  deadline: "2027-06-30",
+
+  // Shown on the main screen, one per day, rotating
+  daily: [
+    "Proud of you for showing up today. That's the whole trick.",
+    "Small steps still count. Every paragraph is one less to write.",
+    "Aisha and I are rooting for you. Loudly.",
+    "You don't have to write well today. You just have to write.",
+    "Remember to drink water. And that I love you.",
+    "Future Dr. Aqila says thank you for this session.",
+    "The hardest part is starting. You've already done harder things."
+  ],
+
+  // Unlocked by progress. kind: "sessions" | "section" | "chapter"
+  notes: [
+    { kind:"sessions", at:1,   text:"Your very first sprint with this little buddy. I made it because I see how hard you work, even when nobody's watching." },
+    { kind:"sessions", at:5,   text:"Five sessions. That's a habit forming. Tonight, the dishes are mine." },
+    { kind:"sessions", at:10,  text:"Ten sprints. Your plant is getting big and so is this thesis." },
+    { kind:"sessions", at:25,  text:"Twenty-five! Pick a cafe this weekend, my treat, no laptop allowed." },
+    { kind:"sessions", at:50,  text:"Fifty sessions. I hope you know how rare this kind of discipline is. I married well." },
+    { kind:"sessions", at:100, text:"One hundred. Look at this plant. Look at you." },
+    { kind:"section",  at:1,   text:"First section done! Small wins are still wins. Go stretch, you earned it." },
+    { kind:"section",  at:5,   text:"Five sections in. The pieces are coming together." },
+    { kind:"chapter",  at:1,   text:"CHAPTER ONE IS DONE. Dinner is on me tonight, anywhere you want." },
+    { kind:"chapter",  at:2,   text:"Chapter two! You're officially past the 'is this even possible' stage." },
+    { kind:"chapter",  at:3,   text:"Chapter three. Halfway feels far until suddenly it isn't." },
+    { kind:"chapter",  at:4,   text:"Four chapters. I'm already planning the celebration." },
+    { kind:"chapter",  at:5,   text:"Chapter five. The finish line is in sight, Dr. almost-Aqila." }
+  ]
+};
+/* ======================================== */
+
+const KEY = "thesisBuddy.v1";
+const ymd = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const today = () => ymd(new Date());
+function load(){
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) return s; } catch(e){}
+  return { sessions:0, sections:0, chapters:0, byDay:{}, unlocked:[], settings:{} };
+}
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){} }
+let state = load();
+const cfg = () => Object.assign({}, CONFIG, state.settings || {});
+
+const $ = id => document.getElementById(id);
+
+function greeting(){
+  const h = new Date().getHours();
+  const part = h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+  $("greeting").textContent = `${part}, ${cfg().herName}`;
+  $("dateLine").textContent = new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long"});
+}
+
+function dailyLine(){
+  const d = Math.floor(Date.now()/86400000);
+  const list = CONFIG.daily;
+  $("daily").innerHTML = `${list[d % list.length]}<small>${CONFIG.fromName}</small>`;
+}
+
+function stats(){
+  $("statToday").textContent = state.byDay[today()] || 0;
+  $("statTotal").textContent = state.sessions;
+  const c = cfg();
+  if (c.deadline){
+    const diff = Math.ceil((new Date(c.deadline+"T00:00:00") - new Date(today()+"T00:00:00"))/86400000);
+    $("statDays").textContent = diff >= 0 ? diff : "0";
+    $("statDaysLabel").textContent = c.deadlineLabel;
+  }
+}
+
+/* ---------- Plant ---------- */
+function drawPlant(){
+  const leaves = Math.min(state.sessions, 16);
+  const flowers = Math.min(state.chapters, 6);
+  const buds = Math.min(state.sections, 8);
+  const potTop = 300;
+  const stemH = 40 + leaves * 13;
+  const topY = potTop - stemH;
+  let s = `
+    <ellipse cx="150" cy="360" rx="80" ry="8" fill="#EADFD3"/>
+    <path d="M95 ${potTop} L205 ${potTop} L192 356 L108 356 Z" fill="var(--pot)"/>
+    <rect x="88" y="${potTop-12}" width="124" height="18" rx="6" fill="#B87A5B"/>
+    <path d="M150 ${potTop-12} C 146 ${potTop-60}, 156 ${topY+60}, 150 ${topY}" stroke="var(--sage-dark)" stroke-width="5" fill="none" stroke-linecap="round"/>`;
+  for (let i=0;i<leaves;i++){
+    const y = potTop - 34 - i*13;
+    const left = i % 2 === 0;
+    const len = 26 + Math.min(i,8)*2;
+    const x = 150;
+    const tx = left ? x - len : x + len;
+    s += `<path d="M${x} ${y} Q ${(x+tx)/2} ${y-22} ${tx} ${y-8} Q ${(x+tx)/2} ${y+6} ${x} ${y} Z" fill="${i%3===0?'#8DB888':'var(--sage)'}"/>`;
+  }
+  for (let i=0;i<buds;i++){
+    const y = potTop - 50 - i*24;
+    if (y < topY + 10) break;
+    const x = 150 + (i%2===0 ? 8 : -8);
+    s += `<circle cx="${x}" cy="${y}" r="5" fill="#F3B9C9"/>`;
+  }
+  const spots = [[150,topY],[118,topY+28],[182,topY+40],[110,topY+76],[190,topY+90],[150,topY+56]];
+  for (let i=0;i<flowers;i++){
+    const [fx,fy] = spots[i];
+    s += flower(fx,fy, i===0 ? 16 : 12);
+  }
+  if (state.sessions === 0) s += `<text x="150" y="${topY-20}" text-anchor="middle" font-size="15" fill="#8A7F78" font-family="Nunito">plant a seed</text>`;
+  $("plant").innerHTML = s;
+  const cap = state.sessions === 0 ? "Every writing sprint grows a leaf. Every chapter blooms a flower."
+    : `${state.sessions} ${state.sessions===1?"leaf":"leaves"} grown · ${state.sections} section${state.sections===1?"":"s"} · ${state.chapters} chapter${state.chapters===1?"":"s"}`;
+  $("plantCaption").textContent = cap;
+}
+function flower(x,y,r){
+  let p = "";
+  for (let k=0;k<5;k++){
+    const a = (k/5)*Math.PI*2;
+    p += `<circle cx="${x+Math.cos(a)*r*0.75}" cy="${y+Math.sin(a)*r*0.75}" r="${r*0.62}" fill="var(--pink)"/>`;
+  }
+  return p + `<circle cx="${x}" cy="${y}" r="${r*0.42}" fill="#F7D774"/>`;
+}
+
+/* ---------- Notes ---------- */
+function countFor(kind){ return kind==="sessions" ? state.sessions : kind==="section" ? state.sections : state.chapters; }
+function noteId(n){ return `${n.kind}:${n.at}`; }
+function checkUnlocks(){
+  const fresh = CONFIG.notes.filter(n => !state.unlocked.includes(noteId(n)) && countFor(n.kind) >= n.at);
+  fresh.forEach(n => state.unlocked.push(noteId(n)));
+  save();
+  return fresh;
+}
+function whenText(n){
+  if (n.kind==="sessions") return `After ${n.at} sprint${n.at===1?"":"s"}`;
+  if (n.kind==="section") return `After ${n.at} section${n.at===1?"":"s"}`;
+  return `Chapter ${n.at}`;
+}
+function showNote(n, rest){
+  hearts();
+  openSheet(`
+    <div class="note-label">${whenText(n)}, a note unlocked</div>
+    <div class="note-card">${n.text}<div class="from">Love, ${CONFIG.fromName}</div></div>
+    <button class="close" id="noteOk">${rest.length ? "Next note" : "Close"}</button>`);
+  $("noteOk").onclick = () => rest.length ? showNote(rest[0], rest.slice(1)) : closeSheet();
+}
+function showAllNotes(){
+  const open = CONFIG.notes.filter(n => state.unlocked.includes(noteId(n)));
+  const locked = CONFIG.notes.length - open.length;
+  const list = open.length
+    ? open.map(n => `<div class="item"><div class="when">${whenText(n)}</div><div class="txt">${n.text}</div></div>`).join("")
+    : `<p class="locked">Nothing yet. Finish your first sprint and see what happens.</p>`;
+  openSheet(`<h2>Notes from ${CONFIG.fromName}</h2><div class="note-list">${list}</div>
+    ${locked ? `<p class="locked">&#9825; ${locked} more waiting to be unlocked</p>` : ""}
+    <button class="close" onclick="closeSheet()">Close</button>`);
+}
+
+/* ---------- Sheet helpers ---------- */
+function openSheet(html){ $("sheet").innerHTML = html; $("overlay").classList.add("show"); }
+function closeSheet(){ $("overlay").classList.remove("show"); }
+$("overlay").addEventListener("click", e => { if (e.target.id === "overlay") closeSheet(); });
+
+/* ---------- Finished something ---------- */
+$("doneBtn").onclick = () => {
+  openSheet(`<h2>What did you finish?</h2>
+    <div class="choice">
+      <button data-k="section">A section<em>A part of a chapter, a lit review chunk, a figure</em></button>
+      <button data-k="chapter">A whole chapter<em>The big one. A flower blooms.</em></button>
+    </div>
+    <button class="close" onclick="closeSheet()">Not yet</button>`);
+  document.querySelectorAll(".choice button").forEach(b => b.onclick = () => {
+    if (b.dataset.k === "section") state.sections++; else state.chapters++;
+    save(); render();
+    const fresh = checkUnlocks();
+    if (fresh.length) showNote(fresh[0], fresh.slice(1));
+    else { hearts(); openSheet(`<h2>Look at you go</h2><p class="sub">${b.dataset.k==="chapter"?"A flower just bloomed on your plant.":"Another one done. Keep going."}</p><button class="close" onclick="closeSheet()">Close</button>`); }
+  });
+};
+
+/* ---------- Focus timer ---------- */
+let timer = null, endAt = 0, remaining = 0, paused = false, wakeLock = null;
+const msgs = ["One sentence at a time","You're doing great","Just keep the words coming","Almost there","Breathe, then write"];
+function fmt(ms){ const t = Math.max(0, Math.ceil(ms/1000)); return `${String(Math.floor(t/60)).padStart(2,"0")}:${String(t%60).padStart(2,"0")}`; }
+async function keepAwake(on){
+  try {
+    if (on && "wakeLock" in navigator) wakeLock = await navigator.wakeLock.request("screen");
+    else if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; }
+  } catch(e){}
+}
+function startFocus(){
+  const total = cfg().focusMinutes * 60000;
+  endAt = Date.now() + total; paused = false;
+  $("pauseBtn").textContent = "Pause";
+  $("focus").classList.add("show");
+  keepAwake(true);
+  tick(total);
+  timer = setInterval(() => tick(total), 500);
+}
+function tick(total){
+  const left = paused ? remaining : endAt - Date.now();
+  $("timeLeft").textContent = fmt(left);
+  $("ringFg").setAttribute("stroke-dashoffset", String(553 * (1 - left/total)));
+  const idx = Math.min(msgs.length-1, Math.floor((1 - left/total) * msgs.length));
+  $("focusMsg").textContent = msgs[idx];
+  if (left <= 0 && !paused) finishFocus(true);
+}
+function finishFocus(completed){
+  clearInterval(timer); timer = null;
+  $("focus").classList.remove("show");
+  keepAwake(false);
+  if (!completed) return;
+  state.sessions++;
+  state.byDay[today()] = (state.byDay[today()] || 0) + 1;
+  save(); render();
+  const fresh = checkUnlocks();
+  if (fresh.length) showNote(fresh[0], fresh.slice(1));
+  else { hearts(); openSheet(`<h2>Sprint done</h2><p class="sub">A new leaf grew. ${state.byDay[today()]} today so far.</p><button class="close" onclick="closeSheet()">Close</button>`); }
+}
+$("focusBtn").onclick = startFocus;
+$("pauseBtn").onclick = () => {
+  if (!paused){ remaining = endAt - Date.now(); paused = true; $("pauseBtn").textContent = "Resume"; }
+  else { endAt = Date.now() + remaining; paused = false; $("pauseBtn").textContent = "Pause"; }
+};
+$("stopBtn").onclick = () => finishFocus(false);
+document.addEventListener("visibilitychange", () => { if (!document.hidden && timer) keepAwake(true); });
+
+/* ---------- Settings ---------- */
+$("gearBtn").onclick = () => {
+  const c = cfg();
+  openSheet(`<h2>Settings</h2>
+    <div class="form">
+      <label>Her name</label><input id="sName" value="${c.herName}">
+      <label>Sprint length (minutes)</label><input id="sMin" type="number" min="5" max="90" value="${c.focusMinutes}">
+      <label>Countdown date</label><input id="sDate" type="date" value="${c.deadline}">
+      <label>Countdown label</label><input id="sLabel" value="${c.deadlineLabel}">
+      <button class="save" id="sSave">Save</button><br>
+      <button class="danger" id="sReset">Reset all progress</button>
+    </div>`);
+  $("sSave").onclick = () => {
+    state.settings = { herName:$("sName").value.trim()||CONFIG.herName, focusMinutes:Math.max(1,parseInt($("sMin").value)||25), deadline:$("sDate").value, deadlineLabel:$("sLabel").value.trim()||CONFIG.deadlineLabel };
+    save(); render(); closeSheet();
+  };
+  let armed = false;
+  $("sReset").onclick = () => {
+    if (!armed){ armed = true; $("sReset").textContent = "Tap again to really reset"; return; }
+    state = { sessions:0, sections:0, chapters:0, byDay:{}, unlocked:[], settings:state.settings };
+    save(); render(); closeSheet();
+  };
+};
+$("notesBtn").onclick = showAllNotes;
+
+/* ---------- Hearts ---------- */
+function hearts(){
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  for (let i=0;i<14;i++){
+    const h = document.createElement("div");
+    h.className = "heart"; h.textContent = "♥";
+    h.style.left = (5 + Math.random()*90) + "vw";
+    h.style.animationDelay = (Math.random()*0.8) + "s";
+    h.style.fontSize = (18 + Math.random()*22) + "px";
+    document.body.appendChild(h);
+    setTimeout(() => h.remove(), 4200);
+  }
+}
+
+function week(){
+  const days = [];
+  for (let i=6;i>=0;i--){ const d = new Date(); d.setDate(d.getDate()-i); days.push(d); }
+  const counts = days.map(d => state.byDay[ymd(d)] || 0);
+  const max = Math.max(4, ...counts);
+  $("week").innerHTML = days.map((d,i) => `<div class="wk${i===6?" today":""}"><b>${counts[i]||""}</b><i style="height:${Math.max(6,counts[i]/max*100)}%"></i><span>${d.toLocaleDateString(undefined,{weekday:"short"})}</span></div>`).join("");
+}
+function render(){ greeting(); dailyLine(); stats(); drawPlant(); week(); }
+render();
+setInterval(() => { greeting(); stats(); dailyLine(); }, 60000);
+</script>
+</body>
+</html>
