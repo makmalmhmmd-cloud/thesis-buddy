@@ -124,6 +124,7 @@ h1{font-family:Fraunces,serif;font-weight:600;font-size:clamp(26px,3.6vw,40px);m
   <div class="row">
     <button id="pauseBtn">Pause</button>
     <button id="stopBtn">End early</button>
+    <button id="skipBtn" style="display:none;background:#E07A9B">Finish now (test)</button>
   </div>
 </div>
 
@@ -352,6 +353,9 @@ $("pauseBtn").onclick = () => {
   else { endAt = Date.now() + remaining; paused = false; $("pauseBtn").textContent = "Pause"; }
 };
 $("stopBtn").onclick = () => finishFocus(false);
+const TEST = new URLSearchParams(location.search).has("test");
+if (TEST) $("skipBtn").style.display = "";
+$("skipBtn").onclick = () => finishFocus(true);
 document.addEventListener("visibilitychange", () => { if (!document.hidden && timer) keepAwake(true); });
 
 /* ---------- Settings ---------- */
