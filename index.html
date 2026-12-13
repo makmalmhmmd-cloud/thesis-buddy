@@ -96,7 +96,7 @@ h1{font-family:Fraunces,serif;font-weight:600;font-size:clamp(26px,3.6vw,40px);m
         <h1 id="greeting">Hello</h1>
         <div class="sub" id="dateLine"></div>
       </div>
-      <button class="gear" id="gearBtn" aria-label="Settings">&#9881;</button>
+      <div style="display:flex;gap:6px;align-items:center"><button class="gear" id="testReset" style="display:none;font-size:14px;font-weight:700;color:#B4463F;background:#FBE3EA;padding:8px 12px">Reset (test)</button><button class="gear" id="gearBtn" aria-label="Settings">&#9881;</button></div>
     </div>
     <div class="daily" id="daily"></div>
     <div class="stats">
@@ -361,7 +361,16 @@ $("pauseBtn").onclick = () => {
 };
 $("stopBtn").onclick = () => finishFocus(false);
 const TEST = new URLSearchParams(location.search).has("test");
-if (TEST) $("skipBtn").style.display = "";
+if (TEST){
+  $("skipBtn").style.display = "";
+  const rb = $("testReset"); rb.style.display = ""; let armed = null;
+  rb.onclick = () => {
+    if (!armed){ rb.textContent = "Tap again"; armed = setTimeout(() => { armed = null; rb.textContent = "Reset (test)"; }, 3000); return; }
+    clearTimeout(armed); armed = null; rb.textContent = "Reset (test)";
+    state = { sessions:0, sections:0, chapters:0, byDay:{}, unlocked:[], settings:state.settings };
+    save(); render();
+  };
+}
 $("skipBtn").onclick = () => finishFocus(true);
 document.addEventListener("visibilitychange", () => { if (!document.hidden && timer) keepAwake(true); });
 
