@@ -276,45 +276,114 @@ function shade(hex, amt){
 /* ---------- Plant drawings ---------- */
 function circ(c,x,y,r,col){ c.fillStyle=col; c.beginPath(); c.arc(x,y,r,0,Math.PI*2); c.fill(); }
 function ell(c,x,y,rx,ry,col){ c.fillStyle=col; c.beginPath(); c.ellipse(x,y,rx,ry,0,0,Math.PI*2); c.fill(); }
-function trunk(c,x,y,h,w,col){ c.fillStyle=col||"#7A4E33"; c.beginPath(); c.moveTo(x-w/2,y); c.lineTo(x-w*0.3,y-h); c.lineTo(x+w*0.3,y-h); c.lineTo(x+w/2,y); c.closePath(); c.fill(); }
-function drawPlant(c,type,x,y,s,t){
-  const sw = Math.sin((t||0)/900 + x*0.05)*1.2*s;
-  ell(c,x,y,18*s,8*s,"rgba(0,0,0,.18)");
+function hexMix(hex, amt){ /* amt>0 lighten toward white, <0 darken toward deep green-black */
+  let r,g,b;
+  if (hex[0]==="#"){ const n = parseInt(hex.slice(1),16); r=(n>>16)&255; g=(n>>8)&255; b=n&255; }
+  else { [r,g,b] = hex.match(/\d+/g).map(Number); }
+  const [tr,tg,tb] = amt>0 ? [255,252,240] : [18,30,24]; const a = Math.abs(amt);
+  return `rgb(${Math.round(r+(tr-r)*a)},${Math.round(g+(tg-g)*a)},${Math.round(b+(tb-b)*a)})`;
+}
+function seeded(n){ let a = n|0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+/* A canopy: list of blobs [x,y,r]. Draws outline, base, shadow side, highlight, sparkle texture. */
+function canopy(c, blobs, base, s, opt){
+  opt = opt || {};
+  const ow = 1.6*s, edge = hexMix(base,-0.55);
+  c.fillStyle = edge; blobs.forEach(([x,y,r]) => { c.beginPath(); c.arc(x,y,r+ow,0,Math.PI*2); c.fill(); });
+  c.fillStyle = base; blobs.forEach(([x,y,r]) => { c.beginPath(); c.arc(x,y,r,0,Math.PI*2); c.fill(); });
+  c.save(); c.beginPath(); blobs.forEach(([x,y,r]) => { c.moveTo(x+r,y); c.arc(x,y,r,0,Math.PI*2); }); c.clip();
+  const minX = Math.min(...blobs.map(b=>b[0]-b[2])), maxX = Math.max(...blobs.map(b=>b[0]+b[2]));
+  const minY = Math.min(...blobs.map(b=>b[1]-b[2])), maxY = Math.max(...blobs.map(b=>b[1]+b[2]));
+  const w = maxX-minX, h = maxY-minY;
+  c.fillStyle = hexMix(base,-0.28); c.beginPath(); c.ellipse(minX+w*0.85, minY+h*0.85, w*0.62, h*0.55, 0, 0, Math.PI*2); c.fill();
+  blobs.forEach(([x,y,r]) => { c.fillStyle = hexMix(base,0.22); c.beginPath(); c.arc(x-r*0.28,y-r*0.3,r*0.62,0,Math.PI*2); c.fill(); });
+  blobs.forEach(([x,y,r]) => { c.fillStyle = hexMix(base,0.45); c.beginPath(); c.arc(x-r*0.42,y-r*0.48,r*0.24,0,Math.PI*2); c.fill(); });
+  if (opt.dots){ const R = seeded(opt.seed||1); for (let i=0;i<opt.dots;i++){ const bx = minX + R()*w, by = minY + R()*h; c.fillStyle = R()>0.5 ? hexMix(base,0.35) : hexMix(base,-0.2); c.beginPath(); c.arc(bx,by,(0.8+R()*0.9)*s,0,Math.PI*2); c.fill(); } }
+  c.restore();
+}
+function trunk(c,x,y,h,w,col,lean){
+  lean = lean||0; const top = x+lean;
+  c.fillStyle = hexMix(col,-0.45); c.beginPath(); c.moveTo(x-w/2-1,y+1); c.quadraticCurveTo(x-w*0.4, y-h*0.5, top-w*0.32-1, y-h); c.lineTo(top+w*0.32+1, y-h); c.quadraticCurveTo(x+w*0.4, y-h*0.5, x+w/2+1, y+1); c.closePath(); c.fill();
+  c.fillStyle = col; c.beginPath(); c.moveTo(x-w/2,y); c.quadraticCurveTo(x-w*0.38, y-h*0.5, top-w*0.3, y-h); c.lineTo(top+w*0.3, y-h); c.quadraticCurveTo(x+w*0.38, y-h*0.5, x+w/2, y); c.closePath(); c.fill();
+  c.fillStyle = hexMix(col,0.25); c.fillRect(x-w*0.3, y-h*0.95, w*0.18, h*0.85);
+}
+function petalFall(c,x,y,s,t,seed,col){
+  const R = seeded(seed);
+  for (let i=0;i<3;i++){
+    const ph = R()*4000, dur = 3800 + R()*2000, k = ((t+ph) % dur)/dur;
+    const px = x + (R()-0.5)*30*s + Math.sin(k*6+i)*6*s, py = y - 44*s + k*50*s;
+    c.globalAlpha = Math.min(1,(1-k)*2); c.fillStyle = col; c.beginPath(); c.ellipse(px,py,2.2*s,1.3*s,k*6,0,Math.PI*2); c.fill(); c.globalAlpha = 1;
+  }
+}
+function drawPlant(c,type,x,y,s,t,seed,grow){
+  seed = seed||7; grow = grow===undefined ? 1 : grow;
+  const R = seeded(seed), size = 0.9 + R()*0.25, lean = (R()-0.5)*4*s, hueShift = (R()-0.5)*0.16;
+  const k = s*size*(0.45 + 0.55*grow);
+  const sw = Math.sin((t||0)/1100 + seed)*1.3*k;
+  const tint = col => hexMix(col, hueShift*0.6);
+  ell(c,x+3*k,y+1*k,19*k,8*k,"rgba(10,30,20,.22)");
+  if (grow < 0.35 && ["birch","pine","sakura","sapling","berry"].includes(type)){
+    trunk(c,x,y,8*k,2.4*k,"#8A5A3B",0); canopy(c,[[x-3*k,y-9*k,3.4*k],[x+3*k,y-10*k,3.2*k]],"#7FB37A",k); return;
+  }
   switch(type){
     case "meadow": {
-      const pts=[[-10,-2,"#F7D774"],[-3,3,"#F3A6C0"],[6,-3,"#C8A8E8"],[11,2,"#FFFFFF"],[0,-7,"#F7D774"],[-12,4,"#FFFFFF"],[4,5,"#F3A6C0"]];
-      pts.forEach(([dx,dy,col]) => { c.strokeStyle="#4F7A4B"; c.lineWidth=1.4*s; c.beginPath(); c.moveTo(x+dx*s,y+dy*s); c.lineTo(x+dx*s+sw*0.5,y+(dy-9)*s); c.stroke(); circ(c,x+dx*s+sw*0.5,y+(dy-10)*s,2.6*s,col); });
+      c.fillStyle = hexMix("#5E9A5A",-0.1); for (let i=0;i<9;i++){ const gx = x+(R()-0.5)*26*k, gy = y+(R()-0.5)*8*k; c.beginPath(); c.moveTo(gx-1.5*k,gy); c.lineTo(gx+sw*0.3,gy-(6+R()*5)*k); c.lineTo(gx+1.5*k,gy); c.fill(); }
+      const cols = ["#F7D774","#F3A6C0","#C8A8E8","#FFFFFF","#FFB38A"];
+      for (let i=0;i<8;i++){ const fx = x+(R()-0.5)*26*k, fy = y+(R()-0.5)*9*k, fh = (8+R()*7)*k, col = cols[Math.floor(R()*cols.length)];
+        c.strokeStyle="#4F7A4B"; c.lineWidth=1.2*k; c.beginPath(); c.moveTo(fx,fy); c.quadraticCurveTo(fx+sw*0.3,fy-fh*0.5,fx+sw*0.6,fy-fh); c.stroke();
+        for (let pIdx=0;pIdx<5;pIdx++){ const a = pIdx/5*Math.PI*2; circ(c,fx+sw*0.6+Math.cos(a)*2*k,fy-fh+Math.sin(a)*2*k,1.7*k,col); }
+        circ(c,fx+sw*0.6,fy-fh,1.2*k,col==="#F7D774"?"#E59B2E":"#F7D774"); }
       break; }
     case "toadstool": {
-      [[-6,0,1],[7,2,0.75]].forEach(([dx,dy,k]) => {
-        c.fillStyle="#F4EBDD"; c.fillRect(x+(dx-2.5*k)*s,y+(dy-12*k)*s,5*k*s,12*k*s);
-        c.fillStyle="#D9534F"; c.beginPath(); c.ellipse(x+dx*s,y+(dy-12*k)*s,10*k*s,7*k*s,0,Math.PI,0); c.fill();
-        circ(c,x+(dx-4*k)*s,y+(dy-15*k)*s,1.6*k*s,"#fff"); circ(c,x+(dx+3*k)*s,y+(dy-17*k)*s,1.4*k*s,"#fff"); });
+      [[-6,0,1],[7,3,0.72],[1,6,0.5]].forEach(([dx,dy,m]) => { const mx = x+dx*k, my = y+dy*k;
+        c.fillStyle="#C9B9A4"; c.beginPath(); c.roundRect ? c.roundRect(mx-3.4*m*k,my-13*m*k,6.8*m*k,13*m*k,2*k) : c.rect(mx-3.4*m*k,my-13*m*k,6.8*m*k,13*m*k); c.fill();
+        c.fillStyle="#F7EFE3"; c.fillRect(mx-2.8*m*k,my-12.5*m*k,4.6*m*k,12*m*k);
+        c.fillStyle="#7A2B2B"; c.beginPath(); c.ellipse(mx,my-12*m*k,11.6*m*k,8.6*m*k,0,Math.PI,0); c.fill();
+        c.fillStyle="#D9534F"; c.beginPath(); c.ellipse(mx,my-12*m*k,10.5*m*k,7.6*m*k,0,Math.PI,0); c.fill();
+        c.fillStyle="#EE7A6E"; c.beginPath(); c.ellipse(mx-3*m*k,my-15*m*k,5*m*k,3*m*k,0,0,Math.PI*2); c.fill();
+        [[-5,-14,1.6],[2,-17,1.9],[5,-13,1.3],[-1,-14,1.1]].forEach(([ax,ay,ar]) => circ(c,mx+ax*m*k,my+ay*m*k,ar*m*k,"#FFF8EE")); });
       break; }
     case "lavender": {
-      c.fillStyle="#6FA36B"; [[-12,0,-0.7],[12,0,0.7]].forEach(([dx,dy,a])=>{ c.save(); c.translate(x+dx*s,y+dy*s); c.rotate(a); c.beginPath(); c.ellipse(0,-6*s,3.5*s,9*s,0,0,Math.PI*2); c.fill(); c.restore(); });
-      [-7,-2,3,8].forEach((dx,i) => { const hx = x+dx*s+sw*0.6, top = y-(18+(i%2)*5)*s; c.strokeStyle="#4F7A4B"; c.lineWidth=1.3*s; c.beginPath(); c.moveTo(x+dx*s,y); c.lineTo(hx,top+6*s); c.stroke(); ell(c,hx,top,2.6*s,7*s,i%2?"#9B7FD1":"#B39BE0"); });
+      [[-11,-0.8],[11,0.8],[-4,-0.3],[5,0.4]].forEach(([dx,a],i) => { c.save(); c.translate(x+dx*k,y+1*k); c.rotate(a+sw*0.02);
+        c.fillStyle = i<2 ? "#4E8A4E" : "#6FA36B"; c.beginPath(); c.moveTo(0,0); c.quadraticCurveTo(-5*k,-8*k,0,-16*k); c.quadraticCurveTo(5*k,-8*k,0,0); c.fill();
+        c.strokeStyle = hexMix("#6FA36B",0.3); c.lineWidth=0.8*k; c.beginPath(); c.moveTo(0,-1*k); c.lineTo(0,-14*k); c.stroke(); c.restore(); });
+      [-7,-3,1,5,9].forEach((dx,i) => { const hx = x+dx*k+sw*0.7, top = y-(19+(i%3)*4)*k;
+        c.strokeStyle="#4F7A4B"; c.lineWidth=1.2*k; c.beginPath(); c.moveTo(x+dx*k,y); c.quadraticCurveTo(x+dx*k,top+8*k,hx,top+5*k); c.stroke();
+        for (let j=0;j<5;j++){ circ(c,hx+(j%2?1:-1)*1.2*k,top+j*2*k,(2.3-j*0.15)*k, j<2 ? "#B9A2E6" : i%2 ? "#8F6FCB" : "#A387DA"); } });
       break; }
     case "sapling": {
-      trunk(c,x,y,14*s,4*s,"#8A5A3B");
-      circ(c,x+sw,y-22*s,9*s,"#6FA36B"); circ(c,x-5*s+sw,y-17*s,6.5*s,"#7FB37A"); circ(c,x+5*s+sw,y-18*s,6*s,"#8DBE86");
+      trunk(c,x,y,15*k,4*k,"#8A5A3B",lean*0.5);
+      const cx = x+lean*0.5+sw;
+      canopy(c,[[cx,y-24*k,9*k],[cx-6*k,y-19*k,6.5*k],[cx+6*k,y-20*k,6.5*k]], tint("#76AE6E"), k, {dots:6, seed});
       break; }
     case "berry": {
-      circ(c,x-7*s,y-8*s,8*s,"#4E8A4E"); circ(c,x+7*s,y-8*s,8*s,"#4E8A4E"); circ(c,x,y-14*s,9.5*s,"#5E9A5A");
-      [[-8,-10],[-2,-17],[5,-12],[9,-6],[-4,-6],[2,-21]].forEach(([dx,dy]) => circ(c,x+dx*s,y+dy*s,1.9*s,"#D8414F"));
+      const cx = x+sw*0.3;
+      canopy(c,[[cx-8*k,y-8*k,8.5*k],[cx+8*k,y-8*k,8.5*k],[cx,y-15*k,10*k],[cx,y-6*k,8*k]], tint("#4E8F50"), k, {dots:8, seed});
+      const BR = seeded(seed+3);
+      for (let i=0;i<9;i++){ const bx = cx+(BR()-0.5)*26*k, by = y-4*k-BR()*18*k; circ(c,bx,by,2.3*k,"#8E1F2E"); circ(c,bx,by,1.9*k,"#D8414F"); circ(c,bx-0.6*k,by-0.7*k,0.6*k,"#FFD6DA"); }
       break; }
     case "birch": {
-      trunk(c,x,y,28*s,5*s,"#8A5A3B");
-      circ(c,x+sw,y-40*s,13*s,"#F0A12C"); circ(c,x-10*s+sw,y-32*s,10*s,"#F4B640"); circ(c,x+10*s+sw,y-33*s,10*s,"#E8902A"); circ(c,x+3*s+sw,y-46*s,8*s,"#F7C95A");
+      trunk(c,x,y,30*k,5*k,"#EDE4D6",lean);
+      c.fillStyle="#3A332E"; for (let i=0;i<4;i++){ c.fillRect(x-2*k+lean*(i/6), y-(6+i*6)*k, 2.4*k, 1*k); }
+      const cx = x+lean+sw;
+      canopy(c,[[cx,y-42*k,13*k],[cx-11*k,y-33*k,10*k],[cx+11*k,y-34*k,10.5*k],[cx+3*k,y-50*k,8.5*k],[cx-6*k,y-46*k,8*k]], tint("#F0A12C"), k, {dots:10, seed});
       break; }
     case "pine": {
-      trunk(c,x,y,10*s,5*s,"#7A4E33");
-      [["#3E7A4B",0,16,24],["#4A8A57",10,13,20],["#57996A",19,10,16]].forEach(([col,off,hw,h]) => { c.fillStyle=col; c.beginPath(); c.moveTo(x-hw*s+sw*0.3,y-(10+off)*s); c.lineTo(x+sw*0.6,y-(10+off+h)*s); c.lineTo(x+hw*s+sw*0.3,y-(10+off)*s); c.closePath(); c.fill(); });
+      trunk(c,x,y,11*k,5*k,"#7A4E33",0);
+      const cx = x+sw*0.4;
+      [[0,17,24,"#3E7A4B"],[10,14,21,"#468656"],[19,11,17,"#519462"],[26,7,13,"#5CA06C"]].forEach(([off,hw,h,col]) => {
+        const by = y-(9+off)*k, ty = by-h*k, colT = tint(col);
+        c.fillStyle = hexMix(colT,-0.55); c.beginPath(); c.moveTo(x-hw*k-1.5*k,by+1.5*k); c.lineTo(cx,ty-1.5*k); c.lineTo(x+hw*k+1.5*k,by+1.5*k); c.quadraticCurveTo(x,by+5*k,x-hw*k-1.5*k,by+1.5*k); c.fill();
+        c.fillStyle = colT; c.beginPath(); c.moveTo(x-hw*k,by); c.lineTo(cx,ty); c.lineTo(x+hw*k,by); c.quadraticCurveTo(x,by+3.5*k,x-hw*k,by); c.fill();
+        c.fillStyle = hexMix(colT,-0.25); c.beginPath(); c.moveTo(cx,ty); c.lineTo(x+hw*k,by); c.quadraticCurveTo(x+hw*0.4*k,by+2.5*k,x+1*k,by+2*k); c.closePath(); c.fill();
+        c.fillStyle = hexMix(colT,0.25); c.beginPath(); c.moveTo(cx,ty+2*k); c.lineTo(x-hw*0.6*k,by-1*k); c.lineTo(x-hw*0.2*k,by-1*k); c.closePath(); c.fill(); });
       break; }
     case "sakura": {
-      trunk(c,x,y,26*s,5*s,"#7A4E33");
-      c.strokeStyle="#7A4E33"; c.lineWidth=2.4*s; c.beginPath(); c.moveTo(x,y-20*s); c.lineTo(x-9*s,y-30*s); c.moveTo(x,y-22*s); c.lineTo(x+9*s,y-31*s); c.stroke();
-      circ(c,x+sw,y-42*s,13*s,"#F4A9C4"); circ(c,x-11*s+sw,y-34*s,10*s,"#F7BDD2"); circ(c,x+11*s+sw,y-35*s,10*s,"#EC8FB0"); circ(c,x+2*s+sw,y-50*s,8*s,"#FBD0DF"); circ(c,x-6*s+sw,y-46*s,5*s,"#FFFFFF");
+      trunk(c,x,y,27*k,5.5*k,"#6E4632",lean);
+      c.strokeStyle="#6E4632"; c.lineWidth=2.2*k; c.lineCap="round"; c.beginPath(); c.moveTo(x+lean*0.6,y-19*k); c.quadraticCurveTo(x-6*k,y-24*k,x-10*k,y-31*k); c.moveTo(x+lean*0.7,y-22*k); c.quadraticCurveTo(x+6*k,y-27*k,x+10*k,y-32*k); c.stroke();
+      const cx = x+lean+sw;
+      canopy(c,[[cx,y-43*k,13*k],[cx-12*k,y-35*k,10*k],[cx+12*k,y-36*k,10.5*k],[cx+3*k,y-52*k,8.5*k],[cx-7*k,y-48*k,8*k]], tint("#F2A3C0"), k, {dots:14, seed});
+      const FR = seeded(seed+9); for (let i=0;i<7;i++){ circ(c,cx+(FR()-0.5)*30*k,y-(32+FR()*24)*k,1.3*k,"#FFFFFF"); }
+      if (grow>=1) petalFall(c,x,y,k,t||0,seed,"#F7C3D6");
       break; }
   }
 }
@@ -322,9 +391,10 @@ function plantIcon(canvas, type){
   const d = 2; canvas.width = 36*d; canvas.height = 36*d;
   const c = canvas.getContext("2d"); c.scale(d,d);
   const big = ["birch","sakura","pine"].includes(type);
-  drawPlant(c, type, 18, big ? 33 : 28, big ? 0.55 : 0.85, 0);
+  drawPlant(c, type, 18, big ? 33 : 28, big ? 0.52 : 0.82, 0, 7, 1);
 }
 
+function growth(p){ const born = p.ts || new Date(p.date+"T12:00:00").getTime(); const age = Date.now()-born; return age < 4*3600000 ? 0.2 : Math.min(1, 0.45 + 0.55*age/(3*86400000)); }
 /* ---------- Family ---------- */
 const family = [
   { name:"Ayah",  h:34, shirt:"#5B7FB5", pants:"#3B4A66", hair:"#2B211C", x:2.5, y:5.5, face:1, ph:0 },
@@ -444,7 +514,7 @@ function frame(now){
   }
   const items = [];
   STONES.forEach(([x,y]) => { if (x<N && y<N && !plantAt(x,y)) items.push({ k:x+y+0.9, d:() => { const [a,b] = toScreen(x+0.5,y+0.5); ell(c,a-6*s,b,6*s,3*s,shade("#9AA3B5",P.tint)); ell(c,a+6*s,b+3*s,5*s,2.6*s,shade("#8D96A9",P.tint)); } }); });
-  state.plants.forEach(p => items.push({ k:p.x+p.y+1, d:() => { const [a,b] = toScreen(p.x+0.5,p.y+0.5); drawPlant(c,p.type,a,b+2*s,s,now); } }));
+  state.plants.forEach(p => items.push({ k:p.x+p.y+1, d:() => { const [a,b] = toScreen(p.x+0.5,p.y+0.5); drawPlant(c,p.type,a,b+2*s,s,now,p.x*131+p.y*17+3,growth(p)); } }));
   if (visiting) family.forEach(m => items.push({ k:m.x+m.y+0.05, d:() => drawPerson(c,m,s,now) }));
   items.sort((a,b) => a.k-b.k).forEach(i => i.d());
   if (P.night) flies.forEach(f => { const fx = f.fx*N/8 + Math.sin(now/1700*f.s+f.p)*0.6, fy = f.fy*N/8 + Math.cos(now/2100*f.s+f.p)*0.6;
@@ -488,7 +558,7 @@ function plantWin(text, type, silent){
     if (!free.length){ state.size += 2; free = freeTiles(); if (!silent) toast("Your island grew bigger!"); resize(); }
     spot = free[Math.floor(Math.random()*free.length)];
   }
-  state.plants.push({ x:spot[0], y:spot[1], type, text, date:ymd(new Date()) });
+  state.plants.push({ x:spot[0], y:spot[1], type, text, date:ymd(new Date()), ts: silent ? Date.now() - Math.random()*4*86400000 : Date.now() });
   selected = null; save();
 }
 $("plantBtn").onclick = () => {
