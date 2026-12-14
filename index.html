@@ -224,7 +224,7 @@ const TEST = new URLSearchParams(location.search).has("test");
 
 /* ---------- Island geometry ---------- */
 const WATER = new Set(["5,2","6,2","5,3","6,3","7,3","7,2"]);
-const STONES = [[1,4],[2,4],[2,5],[3,6],[1,1],[4,1],[3,2]];
+const STONES = [[1,4],[3,6],[4,1]];
 const isWater = (x,y) => WATER.has(`${x},${y}`);
 const plantAt = (x,y) => state.plants.find(p => p.x===x && p.y===y);
 function freeTiles(){
@@ -262,7 +262,7 @@ function period(){
   const h = new Date().getHours();
   if (h>=5 && h<7)  return { name:"Soft Dawn", sky:["#F4C9B8","#FBE7D6"], night:false, sun:"#FFD9A0", tint:0.08 };
   if (h>=7 && h<17) return { name:"Sunny Day", sky:["#A9D3EE","#DDF0F7"], night:false, sun:"#FFE48A", tint:0 };
-  if (h>=17 && h<19)return { name:"Golden Hour", sky:["#F1A97F","#FAD9A6"], night:false, sun:"#FFC56B", tint:0.1 };
+  if (h>=17 && h<19)return { name:"Golden Hour", sky:["#F4C3A0","#FCEBD3"], night:false, sun:"#FFC56B", tint:0.1 };
   return { name:"Starry Night", sky:["#141C36","#25305A"], night:true, sun:"#FFF4C4", tint:0.35 };
 }
 const stars = Array.from({length:90}, () => ({ x:Math.random(), y:Math.random()*0.75, r:Math.random()*1.4+0.4, p:Math.random()*6 }));
@@ -405,7 +405,8 @@ function plantIcon(canvas, type){
   drawPlant(c, type, 18, big ? 33 : 28, big ? 0.52 : 0.82, 0, 7, 1);
 }
 
-function growth(p){ const born = p.ts || new Date(p.date+"T12:00:00").getTime(); const age = Date.now()-born; return age < 4*3600000 ? 0.2 : Math.min(1, 0.45 + 0.55*age/(3*86400000)); }
+function growth(p){ const born = p.ts || new Date(p.date+"T12:00:00").getTime(); const age = Math.max(0, Date.now()-born); return Math.min(1, 0.6 + 0.4*age/(3*86400000)); }
+let justPlanted = null;
 /* ---------- Kenney sprites ---------- */
 const SP = {}; let spritesReady = false;
 function loadSprites(){
@@ -458,7 +459,7 @@ function drawPlantSprite(c, type, x, y, base, t, seed, grow, night){
   if (type==="meadow") parts = cluster(R, ["flower_redA","flower_redB","flower_yellowA","flower_yellowB","flower_yellowC","flower_purpleA","flower_redC"], 7, spread).concat(cluster(R,["grass","grass_large"],2,spread));
   else if (type==="toadstool") parts = [{key:"mushroom_redGroup"+dir,dx:-spread*0.2,dy:0},{key:"mushroom_redTall_NE",dx:spread*0.45,dy:spread*0.15},{key:"grass_NE",dx:-spread*0.6,dy:spread*0.2}];
   else if (type==="lavender") parts = [{key:"plant_bushDetailed"+dir,dx:spread*0.35,dy:-spread*0.1}].concat(cluster(R,["flower_purpleA","flower_purpleB","flower_purpleC"],6,spread));
-  parts.sort((a,b) => a.dy-b.dy).forEach(p => spr(c, p.key, x+p.dx, y+p.dy, base*(type==="toadstool"?1.9:1.7), night, p.key.startsWith("flower")||p.key.startsWith("grass") ? sway*1.5 : 0));
+  parts.sort((a,b) => a.dy-b.dy).forEach(p => spr(c, p.key, x+p.dx, y+p.dy, base*(type==="toadstool"?2.1:2.1), night, p.key.startsWith("flower")||p.key.startsWith("grass") ? sway*1.5 : 0));
 }
 function petalFall(c,x,y,s,t,seed,col){
   const R = seeded(seed);
@@ -586,7 +587,7 @@ function frame(now){
   }
   const items = [];
   STONES.forEach(([x,y],i) => { if (x<N && y<N && !plantAt(x,y)) items.push({ k:x+y+0.9, d:() => { const [a,b] = toScreen(x+0.5,y+0.5);
-    if (spritesReady){ spr(c,["rock_a","rock_b"][i%2]+(i%2?"_NE":"_NW"),a-5*s,b,G.tw/130*1.5,P.night); spr(c,"rock_b_NW",a+7*s,b+3*s,G.tw/130*1.0,P.night); }
+    if (spritesReady){ spr(c,["rock_a","rock_b"][i%2]+(i%2?"_NE":"_NW"),a-5*s,b,G.tw/130*1.1,P.night); spr(c,"rock_b_NW",a+7*s,b+3*s,G.tw/130*0.8,P.night); }
     else { ell(c,a-6*s,b,6*s,3*s,shade("#9AA3B5",P.tint)); ell(c,a+6*s,b+3*s,5*s,2.6*s,shade("#8D96A9",P.tint)); } } }); });
   state.plants.forEach(p => items.push({ k:p.x+p.y+1, d:() => { const [a,b] = toScreen(p.x+0.5,p.y+0.5);
     if (spritesReady) drawPlantSprite(c,p.type,a,b,G.tw/130,now,p.x*131+p.y*17+3,growth(p),P.night); else drawPlant(c,p.type,a,b+2*s,s,now,p.x*131+p.y*17+3,growth(p)); } }));
@@ -595,12 +596,17 @@ function frame(now){
       if (plantAt(x,y)) continue;
       const R = seeded(x*977+y*131+5), roll = R();
       if (isWater(x,y)){ if (roll<0.4){ const [a,b] = toScreen(x+0.3+R()*0.4,y+0.3+R()*0.4), lk = (R()>0.5?"lily_large":"lily_small")+"_NE"; items.push({ k:x+y+0.2, d:() => spr(c,lk,a,b,G.tw/130*1.6,P.night) }); } continue; }
-      if (roll < 0.45){ const [a,b] = toScreen(x+0.25+R()*0.5,y+0.25+R()*0.5), key = ["grass","grass_large","grass_leafs","flower_yellowA","grass"][Math.floor(R()*5)]+(R()>0.5?"_NE":"_NW");
-        items.push({ k:x+y+0.6, d:() => spr(c,key,a,b,G.tw/130*1.6,P.night,Math.sin(now/1300+x+y)*0.03) }); }
+      if (roll < 0.28){ const [a,b] = toScreen(x+0.25+R()*0.5,y+0.25+R()*0.5), key = ["grass","grass_large","grass_leafs","flower_yellowA","grass"][Math.floor(R()*5)]+(R()>0.5?"_NE":"_NW");
+        items.push({ k:x+y+0.6, d:() => spr(c,key,a,b,G.tw/130*1.25,P.night,Math.sin(now/1300+x+y)*0.03) }); }
     }
   }
   if (visiting) family.forEach(m => items.push({ k:m.x+m.y+0.05, d:() => drawPerson(c,m,s,now) }));
   items.sort((a,b) => a.k-b.k).forEach(i => i.d());
+  if (justPlanted && now - justPlanted.t < 3000 && !visiting){
+    const k = (now-justPlanted.t)/3000, [a,b] = toScreen(justPlanted.x+0.5, justPlanted.y+0.5);
+    c.strokeStyle = `rgba(255,244,196,${1-k})`; c.lineWidth = 3; c.beginPath(); c.ellipse(a,b,G.tw*0.3*(0.6+k),G.th*0.3*(0.6+k),0,0,Math.PI*2); c.stroke();
+    for (let i=0;i<8;i++){ const ang = i/8*Math.PI*2, r = G.tw*0.25*(0.5+k); circ(c,a+Math.cos(ang)*r,b-G.th*0.6-Math.sin(ang)*r*0.6-k*20,2.5*(1-k)+0.5,`rgba(255,230,120,${1-k})`); }
+  }
   if (P.night) flies.forEach(f => { const fx = f.fx*N/8 + Math.sin(now/1700*f.s+f.p)*0.6, fy = f.fy*N/8 + Math.cos(now/2100*f.s+f.p)*0.6;
     const [a,b] = toScreen(fx,fy); const al = 0.35+0.65*Math.abs(Math.sin(now/600+f.p)); circ(c,a,b-18*s,6*s,`rgba(255,236,140,${al*0.18})`); circ(c,a,b-18*s,1.8*s,`rgba(255,240,160,${al})`); });
   if (visiting){
@@ -643,6 +649,7 @@ function plantWin(text, type, silent){
     if (!free.length){ state.size += 2; free = freeTiles(); if (!silent) toast("Your island grew bigger!"); resize(); }
     spot = free[Math.floor(Math.random()*free.length)];
   }
+  justPlanted = { x:spot[0], y:spot[1], t:performance.now() };
   state.plants.push({ x:spot[0], y:spot[1], type, text, date:ymd(new Date()), ts: silent ? Date.now() - Math.random()*4*86400000 : Date.now() });
   selected = null; save();
 }
