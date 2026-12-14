@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Thesis Island">
+<meta name="theme-color" content="#F7F3EC">
+<title>Thesis Island</title>
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.svg">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F7F3EC;--card:#FFFDF9;--ink:#3A332E;--soft:#8C8178;--line:#EBE2D6;--green:#5B8A5A;--green-soft:#E6F0E1;--pink:#D9718F;--pink-soft:#FBE6EC;--chip:#F3EEE6}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:Nunito,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+button{font-family:inherit;cursor:pointer;border:none;color:inherit}
+input{font-family:inherit}
+.wrap{height:100%;display:flex;flex-direction:column;gap:14px;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+header{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:10px 14px;display:flex;align-items:center;gap:12px}
+.logo{width:40px;height:40px;border-radius:12px;background:var(--green-soft);display:flex;align-items:center;justify-content:center;flex:none}
+.title h1{font-family:Fraunces,serif;font-weight:600;font-size:20px;margin:0;line-height:1.2}
+.title div{font-size:12.5px;color:var(--soft);white-space:nowrap}
+.chips{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.chip{background:var(--chip);border-radius:999px;padding:8px 12px;font-size:13px;font-weight:700;white-space:nowrap;border:1px solid var(--line)}
+.chip.visit{background:var(--pink-soft);color:#A8405F;border-color:#F3C9D5}
+.chip.count{background:var(--green-soft);color:#3F6B3E;border-color:#D3E4CC}
+.chip.test{background:#FFE9E3;color:#B4463F;border-color:#F6C9BE;display:none}
+main{flex:1;min-height:0;display:grid;grid-template-columns:1.25fr 1fr;gap:14px}
+.island{position:relative;border-radius:24px;overflow:hidden;background:#1B2440;min-height:0}
+#cv{width:100%;height:100%;display:block;touch-action:none}
+.hint{position:absolute;top:12px;left:12px;background:rgba(255,253,249,.92);border-radius:999px;padding:7px 12px;font-size:12.5px;font-weight:700}
+.zoom{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;gap:8px}
+.zoom button{width:38px;height:38px;border-radius:12px;background:rgba(255,253,249,.94);font-size:20px;font-weight:800}
+.back{position:absolute;top:12px;left:12px;background:rgba(255,253,249,.94);border-radius:999px;padding:9px 14px;font-size:14px;font-weight:800;display:none}
+.visit-cap{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);background:rgba(255,253,249,.92);border-radius:999px;padding:8px 16px;font-family:Fraunces,serif;font-size:16px;display:none;white-space:nowrap}
+body.visiting main{grid-template-columns:1fr}
+body.visiting .panel,body.visiting .hint,body.visiting .zoom{display:none}
+body.visiting .back,body.visiting .visit-cap{display:block}
+.panel{overflow-y:auto;display:flex;flex-direction:column;gap:12px;min-height:0;padding-right:2px;-webkit-overflow-scrolling:touch}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:16px}
+.card h2{font-family:Fraunces,serif;font-weight:600;font-size:19px;margin:0 0 4px}
+.muted{color:var(--soft);font-size:13px}
+.daily{background:var(--pink-soft);border-color:#F3D3DD;font-family:Fraunces,serif;font-size:16.5px;line-height:1.45;color:#7A3550}
+.daily small{display:block;font-family:Nunito,sans-serif;font-size:12px;color:#A8577A;margin-top:6px;font-weight:700}
+.sprint{display:flex;gap:10px;align-items:center}
+.btn{border-radius:16px;padding:14px 16px;font-size:16px;font-weight:800}
+.btn-green{background:var(--green);color:#fff;flex:1}
+.btn-ghost{background:none;color:var(--pink);font-weight:800;font-size:14px;padding:8px 4px}
+.quick{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}
+.quick button{background:var(--green-soft);color:#3F6B3E;border-radius:999px;padding:6px 10px;font-size:12.5px;font-weight:800}
+.lbl{font-size:13px;font-weight:800;margin:12px 0 6px}
+.txt{width:100%;font-size:15px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:#FAF6EF;color:var(--ink);-webkit-user-select:text;user-select:text}
+.plants{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pl{display:flex;align-items:center;gap:10px;text-align:left;background:#FAF6EF;border:1.5px solid var(--line);border-radius:14px;padding:8px 10px}
+.pl canvas{width:36px;height:36px;border-radius:10px;background:#fff;flex:none}
+.pl small{display:block;font-size:10px;letter-spacing:.06em;color:var(--soft);font-weight:800}
+.pl b{font-family:Fraunces,serif;font-weight:600;font-size:14.5px}
+.pl.on{border-color:var(--green);background:var(--green-soft)}
+.plant-btn{width:100%;margin-top:12px}
+.err{color:#B4463F;font-size:13px;margin-top:6px;display:none}
+.journal .row{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:10px;margin-top:8px;background:#FAF6EF}
+.journal .row canvas{width:32px;height:32px;border-radius:9px;background:#fff;flex:none}
+.journal .row b{font-size:14px;display:block}
+.journal .row span{font-size:12px;color:var(--soft)}
+.overlay{position:fixed;inset:0;background:rgba(40,34,30,.38);display:none;align-items:center;justify-content:center;padding:24px;z-index:10}
+.overlay.show{display:flex}
+.sheet{background:var(--card);border-radius:26px;padding:24px;width:min(540px,100%);max-height:90%;overflow:auto;-webkit-user-select:text;user-select:text}
+.sheet h2{font-family:Fraunces,serif;font-weight:600;margin:0 0 12px;font-size:24px}
+.note-card{background:var(--pink-soft);border-radius:20px;padding:22px;font-family:Fraunces,serif;font-size:20px;line-height:1.5;color:#7A3550}
+.note-card .from{font-family:Nunito,sans-serif;font-size:14px;margin-top:12px;color:#A8577A;font-weight:700}
+.close{background:none;color:var(--soft);font-size:15px;margin-top:14px;padding:8px;font-weight:700}
+.nl .item{border-bottom:1px solid var(--line);padding:12px 0}
+.nl .item:last-child{border:none}
+.nl .when{font-size:12px;color:var(--soft);font-weight:700}
+.nl .t{font-family:Fraunces,serif;font-size:17px;line-height:1.45;margin-top:3px}
+.form label{display:block;font-size:13px;color:var(--soft);margin:12px 0 5px;font-weight:700}
+.form .danger{background:none;color:#B4463F;font-weight:800;font-size:14px;margin-top:14px;padding:8px 0}
+.focus{position:fixed;inset:0;background:#24301F;color:#F1EDE4;display:none;flex-direction:column;align-items:center;justify-content:center;z-index:20;gap:18px}
+.focus.show{display:flex}
+.ring{position:relative;width:min(56vh,56vw);height:min(56vh,56vw)}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .time{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:Fraunces,serif;font-size:clamp(48px,9vh,88px)}
+.ring .time small{font-family:Nunito,sans-serif;font-size:16px;opacity:.7;margin-top:6px}
+.focus .row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.focus button{background:rgba(255,255,255,.12);color:#F1EDE4;border-radius:16px;padding:14px 22px;font-size:16px;font-weight:800}
+.breathe{animation:breathe 6s ease-in-out infinite}
+@keyframes breathe{0%,100%{opacity:.55}50%{opacity:1}}
+.heart{position:fixed;bottom:-40px;font-size:28px;color:var(--pink);pointer-events:none;z-index:30;animation:floatUp 3.2s ease-out forwards}
+@keyframes floatUp{0%{transform:translateY(0) scale(.6);opacity:0}15%{opacity:1}100%{transform:translateY(-105vh) scale(1.2);opacity:0}}
+@media (orientation:portrait){main{grid-template-columns:1fr;grid-template-rows:46% 1fr}}
+@media (prefers-reduced-motion:reduce){.breathe,.heart{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo"><svg width="24" height="24" viewBox="0 0 24 24"><rect x="11" y="13" width="2.4" height="8" rx="1" fill="#8A5A3B"/><circle cx="12" cy="9" r="6.5" fill="#6FA36B"/><circle cx="9" cy="7.5" r="3" fill="#8DBE86"/></svg></div>
+    <div class="title"><h1 id="islandName">Thesis Island</h1><div id="tagline">Tended with love · Every small step grows</div></div>
+    <div class="chips">
+      <button class="chip test" id="testFill">+5 wins (test)</button>
+      <button class="chip test" id="testReset">Reset (test)</button>
+      <a class="chip" id="switchView" href="library.html" style="text-decoration:none;color:inherit">Library view</a>
+      <button class="chip visit" id="visitBtn">Visit Forest</button>
+      <div class="chip" id="timeChip">-</div>
+      <div class="chip" id="daysChip">-</div>
+      <div class="chip count" id="countChip">0</div>
+      <button class="chip" id="gearBtn" aria-label="Settings">&#9881;</button>
+    </div>
+  </header>
+  <main>
+    <div class="island" id="islandBox">
+      <canvas id="cv"></canvas>
+      <div class="hint" id="hint">Tap a grass tile to pick a spot, or just plant below</div>
+      <div class="zoom"><button id="zin">+</button><button id="zout">&minus;</button></div>
+      <button class="back" id="backBtn">&larr; Back to the island</button>
+      <div class="visit-cap" id="visitCap">A little walk through your forest</div>
+    </div>
+    <div class="panel">
+      <div class="card daily" id="daily"></div>
+      <div class="card">
+        <div class="sprint">
+          <button class="btn btn-green" id="focusBtn">Start a writing sprint</button>
+        </div>
+        <button class="btn-ghost" id="notesBtn">&#9825; Notes from Akmal</button>
+      </div>
+      <div class="card">
+        <h2>Honor any win on your island</h2>
+        <div class="muted">No win is too small. Pick the plant that matches how this moment felt.</div>
+        <div class="quick" id="quick"></div>
+        <div class="lbl">1. What did you do?</div>
+        <input class="txt" id="winText" maxlength="120" placeholder="e.g. Fixed one paragraph, emailed my supervisor, rested">
+        <div class="err" id="winErr">Write a few words about your win first</div>
+        <div class="lbl">2. Choose a plant that matches the feeling</div>
+        <div class="plants" id="plants"></div>
+        <button class="btn btn-green plant-btn" id="plantBtn">Plant this win</button>
+      </div>
+      <div class="card journal">
+        <div style="display:flex;justify-content:space-between;align-items:baseline"><h2>Forest journal</h2><span class="muted" id="jCount"></span></div>
+        <div id="journal"></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="focus" id="focus">
+  <div class="ring">
+    <svg viewBox="0 0 200 200">
+      <circle cx="100" cy="100" r="88" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="8"/>
+      <circle id="ringFg" class="breathe" cx="100" cy="100" r="88" fill="none" stroke="#A8C9A2" stroke-width="8" stroke-linecap="round" stroke-dasharray="553" stroke-dashoffset="0"/>
+    </svg>
+    <div class="time"><span id="timeLeft">25:00</span><small id="focusMsg">One sentence at a time</small></div>
+  </div>
+  <div class="row">
+    <button id="pauseBtn">Pause</button>
+    <button id="stopBtn">End early</button>
+    <button id="skipBtn" style="display:none;background:#D9718F">Finish now (test)</button>
+  </div>
+</div>
+<div class="overlay" id="overlay"><div class="sheet" id="sheet"></div></div>
+
+<script src="assets/sprites.js"></script>
+<script>
+/* ================== EDIT THIS PART ================== */
+const CONFIG = {
+  herName: "Aqila",
+  fromName: "Akmal",
+  islandName: "Aqila's Thesis Island",
+  focusMinutes: 25,
+  deadline: "2027-06-30",
+  deadlineLabel: "days to go",
+  family: ["Ayah", "Amma", "Aisha"],
+  quickWins: ["Opened the doc", "Wrote messy sentences", "Read 1 paper", "Supervisor feedback", "Guilt-free rest"],
+  daily: [
+    "Proud of you for showing up today. That's the whole trick.",
+    "Small steps still count. Every paragraph is one less to write.",
+    "Aisha and I are rooting for you. Loudly.",
+    "You don't have to write well today. You just have to write.",
+    "Remember to drink water. And that I love you.",
+    "Future Dr. Aqila says thank you for this session.",
+    "The hardest part is starting. You've already done harder things."
+  ],
+  // kind: "wins" (anything planted) | "sprints" (writing sprints) | "triumph" (Blooming Sakura planted)
+  notes: [
+    { kind:"wins",    at:1,   text:"Your first win on the island. I made this because I see how hard you work, even when nobody's watching." },
+    { kind:"wins",    at:5,   text:"Five wins. That's a habit forming. Tonight, the dishes are mine." },
+    { kind:"wins",    at:15,  text:"Fifteen things planted. Look at your little forest." },
+    { kind:"wins",    at:30,  text:"Thirty wins! Pick a cafe this weekend, my treat, no laptop allowed." },
+    { kind:"wins",    at:60,  text:"Sixty. I hope you know how rare this kind of discipline is. I married well." },
+    { kind:"sprints", at:1,   text:"First writing sprint done. Twenty-five minutes at a time, that's how mountains move." },
+    { kind:"sprints", at:10,  text:"Ten sprints. Your focus is a superpower." },
+    { kind:"sprints", at:50,  text:"Fifty sprints! Name a dessert. Any dessert." },
+    { kind:"triumph", at:1,   text:"Your first sakura. Whatever it was, it was big. Dinner is on me tonight, anywhere you want." },
+    { kind:"triumph", at:3,   text:"Three sakura trees. You're officially past the 'is this even possible' stage." },
+    { kind:"triumph", at:5,   text:"Five sakura. I'm already planning the celebration, Dr. almost-Aqila." }
+  ]
+};
+/* ==================================================== */
+
+const PLANTS = [
+  { id:"meadow",   tag:"GENTLE STEP",    name:"Wildflower Meadow" },
+  { id:"toadstool",tag:"COZY PAUSE",     name:"Red Toadstools" },
+  { id:"lavender", tag:"CALM FOCUS",     name:"Lavender & Ferns" },
+  { id:"sapling",  tag:"STEADY FLOW",    name:"Leafy Sapling" },
+  { id:"berry",    tag:"SWEET PROGRESS", name:"Wild Berry Bush" },
+  { id:"birch",    tag:"DEEP WORK",      name:"Golden Birch" },
+  { id:"pine",     tag:"RESILIENT CLIMB",name:"Evergreen Pine" },
+  { id:"sakura",   tag:"TRIUMPH",        name:"Blooming Sakura" }
+];
+const plantName = id => (PLANTS.find(p => p.id === id) || PLANTS[0]).name;
+
+/* ---------- State ---------- */
+const KEY = "thesisIsland.v1";
+const ymd = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+function fresh(settings){ return { size:8, plants:[], sprints:0, unlocked:[], settings:settings||{} }; }
+function load(){ try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.plants) return s; } catch(e){} return fresh(); }
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){} }
+let state = load();
+const cfg = () => Object.assign({}, CONFIG, state.settings || {});
+const $ = id => document.getElementById(id);
+const TEST = new URLSearchParams(location.search).has("test");
+
+/* ---------- Island geometry ---------- */
+const WATER = new Set(["5,2","6,2","5,3","6,3","7,3","7,2"]);
+const STONES = [[1,4],[3,6],[4,1]];
+const isWater = (x,y) => WATER.has(`${x},${y}`);
+const plantAt = (x,y) => state.plants.find(p => p.x===x && p.y===y);
+function freeTiles(){
+  const out = [];
+  for (let x=0;x<state.size;x++) for (let y=0;y<state.size;y++) if (!isWater(x,y) && !plantAt(x,y)) out.push([x,y]);
+  return out;
+}
+const capacity = () => state.size*state.size - WATER.size;
+
+const cv = $("cv"), ctx = cv.getContext("2d");
+let W=0, H=0, DPR=1, zoom=1.05, selected=null;
+let G = { tw:60, th:30, ox:0, oy:0, thick:26 };
+function resize(){
+  const r = cv.getBoundingClientRect();
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  W = r.width; H = r.height;
+  cv.width = Math.round(W*DPR); cv.height = Math.round(H*DPR);
+  layout();
+}
+function layout(){
+  const N = state.size;
+  const base = Math.min(W*0.86/N, (H*0.7)/(N*0.5+0.7));
+  G.tw = base*zoom; G.th = G.tw/2; G.thick = G.tw*0.42;
+  G.ox = W/2; G.oy = H/2 - (N*G.th)/2 - G.thick*0.1 + 10;
+}
+const toScreen = (fx,fy) => [G.ox + (fx-fy)*G.tw/2, G.oy + (fx+fy)*G.th/2];
+function toTile(px,py){
+  const rx = px - G.ox, ry = py - G.oy;
+  const a = ry/(G.th/2), b = rx/(G.tw/2);
+  return [Math.floor((a+b)/2), Math.floor((a-b)/2)];
+}
+
+/* ---------- Time of day ---------- */
+function period(){
+  const h = new Date().getHours();
+  if (h>=5 && h<7)  return { name:"Soft Dawn", sky:["#F4C9B8","#FBE7D6"], night:false, sun:"#FFD9A0", tint:0.08 };
+  if (h>=7 && h<17) return { name:"Sunny Day", sky:["#A9D3EE","#DDF0F7"], night:false, sun:"#FFE48A", tint:0 };
+  if (h>=17 && h<19)return { name:"Golden Hour", sky:["#F4C3A0","#FCEBD3"], night:false, sun:"#FFC56B", tint:0.1 };
+  return { name:"Starry Night", sky:["#141C36","#25305A"], night:true, sun:"#FFF4C4", tint:0.35 };
+}
+const stars = Array.from({length:90}, () => ({ x:Math.random(), y:Math.random()*0.75, r:Math.random()*1.4+0.4, p:Math.random()*6 }));
+const flies = Array.from({length:22}, () => ({ fx:Math.random()*8, fy:Math.random()*8, p:Math.random()*6, s:0.3+Math.random()*0.5 }));
+
+function shade(hex, amt){
+  const n = parseInt(hex.slice(1),16);
+  let r=(n>>16)&255, g=(n>>8)&255, b=n&255;
+  r = Math.round(r*(1-amt)+20*amt); g = Math.round(g*(1-amt)+28*amt); b = Math.round(b*(1-amt)+60*amt);
+  return `rgb(${r},${g},${b})`;
+}
+
+/* ---------- Plant drawings ---------- */
+function circ(c,x,y,r,col){ c.fillStyle=col; c.beginPath(); c.arc(x,y,r,0,Math.PI*2); c.fill(); }
+function ell(c,x,y,rx,ry,col){ c.fillStyle=col; c.beginPath(); c.ellipse(x,y,rx,ry,0,0,Math.PI*2); c.fill(); }
+function hexMix(hex, amt){ /* amt>0 lighten toward white, <0 darken toward deep green-black */
+  let r,g,b;
+  if (hex[0]==="#"){ const n = parseInt(hex.slice(1),16); r=(n>>16)&255; g=(n>>8)&255; b=n&255; }
+  else { [r,g,b] = hex.match(/\d+/g).map(Number); }
+  const [tr,tg,tb] = amt>0 ? [255,252,240] : [18,30,24]; const a = Math.abs(amt);
+  return `rgb(${Math.round(r+(tr-r)*a)},${Math.round(g+(tg-g)*a)},${Math.round(b+(tb-b)*a)})`;
+}
+function seeded(n){ let a = n|0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+/* A canopy: list of blobs [x,y,r]. Draws outline, base, shadow side, highlight, sparkle texture. */
+function canopy(c, blobs, base, s, opt){
+  opt = opt || {};
+  const ow = 1.6*s, edge = hexMix(base,-0.55);
+  c.fillStyle = edge; blobs.forEach(([x,y,r]) => { c.beginPath(); c.arc(x,y,r+ow,0,Math.PI*2); c.fill(); });
+  c.fillStyle = base; blobs.forEach(([x,y,r]) => { c.beginPath(); c.arc(x,y,r,0,Math.PI*2); c.fill(); });
+  c.save(); c.beginPath(); blobs.forEach(([x,y,r]) => { c.moveTo(x+r,y); c.arc(x,y,r,0,Math.PI*2); }); c.clip();
+  const minX = Math.min(...blobs.map(b=>b[0]-b[2])), maxX = Math.max(...blobs.map(b=>b[0]+b[2]));
+  const minY = Math.min(...blobs.map(b=>b[1]-b[2])), maxY = Math.max(...blobs.map(b=>b[1]+b[2]));
+  const w = maxX-minX, h = maxY-minY;
+  c.fillStyle = hexMix(base,-0.28); c.beginPath(); c.ellipse(minX+w*0.85, minY+h*0.85, w*0.62, h*0.55, 0, 0, Math.PI*2); c.fill();
+  blobs.forEach(([x,y,r]) => { c.fillStyle = hexMix(base,0.22); c.beginPath(); c.arc(x-r*0.28,y-r*0.3,r*0.62,0,Math.PI*2); c.fill(); });
+  blobs.forEach(([x,y,r]) => { c.fillStyle = hexMix(base,0.45); c.beginPath(); c.arc(x-r*0.42,y-r*0.48,r*0.24,0,Math.PI*2); c.fill(); });
+  if (opt.dots){ const R = seeded(opt.seed||1); for (let i=0;i<opt.dots;i++){ const bx = minX + R()*w, by = minY + R()*h; c.fillStyle = R()>0.5 ? hexMix(base,0.35) : hexMix(base,-0.2); c.beginPath(); c.arc(bx,by,(0.8+R()*0.9)*s,0,Math.PI*2); c.fill(); } }
+  c.restore();
+}
+function trunk(c,x,y,h,w,col,lean){
+  lean = lean||0; const top = x+lean;
+  c.fillStyle = hexMix(col,-0.45); c.beginPath(); c.moveTo(x-w/2-1,y+1); c.quadraticCurveTo(x-w*0.4, y-h*0.5, top-w*0.32-1, y-h); c.lineTo(top+w*0.32+1, y-h); c.quadraticCurveTo(x+w*0.4, y-h*0.5, x+w/2+1, y+1); c.closePath(); c.fill();
+  c.fillStyle = col; c.beginPath(); c.moveTo(x-w/2,y); c.quadraticCurveTo(x-w*0.38, y-h*0.5, top-w*0.3, y-h); c.lineTo(top+w*0.3, y-h); c.quadraticCurveTo(x+w*0.38, y-h*0.5, x+w/2, y); c.closePath(); c.fill();
+  c.fillStyle = hexMix(col,0.25); c.fillRect(x-w*0.3, y-h*0.95, w*0.18, h*0.85);
+}
+function petalFallOld(c,x,y,s,t,seed,col){
+  const R = seeded(seed);
+  for (let i=0;i<3;i++){
+    const ph = R()*4000, dur = 3800 + R()*2000, k = ((t+ph) % dur)/dur;
+    const px = x + (R()-0.5)*30*s + Math.sin(k*6+i)*6*s, py = y - 44*s + k*50*s;
+    c.globalAlpha = Math.min(1,(1-k)*2); c.fillStyle = col; c.beginPath(); c.ellipse(px,py,2.2*s,1.3*s,k*6,0,Math.PI*2); c.fill(); c.globalAlpha = 1;
+  }
+}
+function drawPlant(c,type,x,y,s,t,seed,grow){
+  seed = seed||7; grow = grow===undefined ? 1 : grow;
+  const R = seeded(seed), size = 0.9 + R()*0.25, lean = (R()-0.5)*4*s, hueShift = (R()-0.5)*0.16;
+  const k = s*size*(0.45 + 0.55*grow);
+  const sw = Math.sin((t||0)/1100 + seed)*1.3*k;
+  const tint = col => hexMix(col, hueShift*0.6);
+  ell(c,x+3*k,y+1*k,19*k,8*k,"rgba(10,30,20,.22)");
+  if (grow < 0.35 && ["birch","pine","sakura","sapling","berry"].includes(type)){
+    trunk(c,x,y,8*k,2.4*k,"#8A5A3B",0); canopy(c,[[x-3*k,y-9*k,3.4*k],[x+3*k,y-10*k,3.2*k]],"#7FB37A",k); return;
+  }
+  switch(type){
+    case "meadow": {
+      c.fillStyle = hexMix("#5E9A5A",-0.1); for (let i=0;i<9;i++){ const gx = x+(R()-0.5)*26*k, gy = y+(R()-0.5)*8*k; c.beginPath(); c.moveTo(gx-1.5*k,gy); c.lineTo(gx+sw*0.3,gy-(6+R()*5)*k); c.lineTo(gx+1.5*k,gy); c.fill(); }
+      const cols = ["#F7D774","#F3A6C0","#C8A8E8","#FFFFFF","#FFB38A"];
+      for (let i=0;i<8;i++){ const fx = x+(R()-0.5)*26*k, fy = y+(R()-0.5)*9*k, fh = (8+R()*7)*k, col = cols[Math.floor(R()*cols.length)];
+        c.strokeStyle="#4F7A4B"; c.lineWidth=1.2*k; c.beginPath(); c.moveTo(fx,fy); c.quadraticCurveTo(fx+sw*0.3,fy-fh*0.5,fx+sw*0.6,fy-fh); c.stroke();
+        for (let pIdx=0;pIdx<5;pIdx++){ const a = pIdx/5*Math.PI*2; circ(c,fx+sw*0.6+Math.cos(a)*2*k,fy-fh+Math.sin(a)*2*k,1.7*k,col); }
+        circ(c,fx+sw*0.6,fy-fh,1.2*k,col==="#F7D774"?"#E59B2E":"#F7D774"); }
+      break; }
+    case "toadstool": {
+      [[-6,0,1],[7,3,0.72],[1,6,0.5]].forEach(([dx,dy,m]) => { const mx = x+dx*k, my = y+dy*k;
+        c.fillStyle="#C9B9A4"; c.beginPath(); c.roundRect ? c.roundRect(mx-3.4*m*k,my-13*m*k,6.8*m*k,13*m*k,2*k) : c.rect(mx-3.4*m*k,my-13*m*k,6.8*m*k,13*m*k); c.fill();
+        c.fillStyle="#F7EFE3"; c.fillRect(mx-2.8*m*k,my-12.5*m*k,4.6*m*k,12*m*k);
+        c.fillStyle="#7A2B2B"; c.beginPath(); c.ellipse(mx,my-12*m*k,11.6*m*k,8.6*m*k,0,Math.PI,0); c.fill();
+        c.fillStyle="#D9534F"; c.beginPath(); c.ellipse(mx,my-12*m*k,10.5*m*k,7.6*m*k,0,Math.PI,0); c.fill();
+        c.fillStyle="#EE7A6E"; c.beginPath(); c.ellipse(mx-3*m*k,my-15*m*k,5*m*k,3*m*k,0,0,Math.PI*2); c.fill();
+        [[-5,-14,1.6],[2,-17,1.9],[5,-13,1.3],[-1,-14,1.1]].forEach(([ax,ay,ar]) => circ(c,mx+ax*m*k,my+ay*m*k,ar*m*k,"#FFF8EE")); });
+      break; }
+    case "lavender": {
+      [[-11,-0.8],[11,0.8],[-4,-0.3],[5,0.4]].forEach(([dx,a],i) => { c.save(); c.translate(x+dx*k,y+1*k); c.rotate(a+sw*0.02);
+        c.fillStyle = i<2 ? "#4E8A4E" : "#6FA36B"; c.beginPath(); c.moveTo(0,0); c.quadraticCurveTo(-5*k,-8*k,0,-16*k); c.quadraticCurveTo(5*k,-8*k,0,0); c.fill();
+        c.strokeStyle = hexMix("#6FA36B",0.3); c.lineWidth=0.8*k; c.beginPath(); c.moveTo(0,-1*k); c.lineTo(0,-14*k); c.stroke(); c.restore(); });
+      [-7,-3,1,5,9].forEach((dx,i) => { const hx = x+dx*k+sw*0.7, top = y-(19+(i%3)*4)*k;
+        c.strokeStyle="#4F7A4B"; c.lineWidth=1.2*k; c.beginPath(); c.moveTo(x+dx*k,y); c.quadraticCurveTo(x+dx*k,top+8*k,hx,top+5*k); c.stroke();
+        for (let j=0;j<5;j++){ circ(c,hx+(j%2?1:-1)*1.2*k,top+j*2*k,(2.3-j*0.15)*k, j<2 ? "#B9A2E6" : i%2 ? "#8F6FCB" : "#A387DA"); } });
+      break; }
+    case "sapling": {
+      trunk(c,x,y,15*k,4*k,"#8A5A3B",lean*0.5);
+      const cx = x+lean*0.5+sw;
+      canopy(c,[[cx,y-24*k,9*k],[cx-6*k,y-19*k,6.5*k],[cx+6*k,y-20*k,6.5*k]], tint("#76AE6E"), k, {dots:6, seed});
+      break; }
+    case "berry": {
+      const cx = x+sw*0.3;
+      canopy(c,[[cx-8*k,y-8*k,8.5*k],[cx+8*k,y-8*k,8.5*k],[cx,y-15*k,10*k],[cx,y-6*k,8*k]], tint("#4E8F50"), k, {dots:8, seed});
+      const BR = seeded(seed+3);
+      for (let i=0;i<9;i++){ const bx = cx+(BR()-0.5)*26*k, by = y-4*k-BR()*18*k; circ(c,bx,by,2.3*k,"#8E1F2E"); circ(c,bx,by,1.9*k,"#D8414F"); circ(c,bx-0.6*k,by-0.7*k,0.6*k,"#FFD6DA"); }
+      break; }
+    case "birch": {
+      trunk(c,x,y,30*k,5*k,"#EDE4D6",lean);
+      c.fillStyle="#3A332E"; for (let i=0;i<4;i++){ c.fillRect(x-2*k+lean*(i/6), y-(6+i*6)*k, 2.4*k, 1*k); }
+      const cx = x+lean+sw;
+      canopy(c,[[cx,y-42*k,13*k],[cx-11*k,y-33*k,10*k],[cx+11*k,y-34*k,10.5*k],[cx+3*k,y-50*k,8.5*k],[cx-6*k,y-46*k,8*k]], tint("#F0A12C"), k, {dots:10, seed});
+      break; }
+    case "pine": {
+      trunk(c,x,y,11*k,5*k,"#7A4E33",0);
+      const cx = x+sw*0.4;
+      [[0,17,24,"#3E7A4B"],[10,14,21,"#468656"],[19,11,17,"#519462"],[26,7,13,"#5CA06C"]].forEach(([off,hw,h,col]) => {
+        const by = y-(9+off)*k, ty = by-h*k, colT = tint(col);
+        c.fillStyle = hexMix(colT,-0.55); c.beginPath(); c.moveTo(x-hw*k-1.5*k,by+1.5*k); c.lineTo(cx,ty-1.5*k); c.lineTo(x+hw*k+1.5*k,by+1.5*k); c.quadraticCurveTo(x,by+5*k,x-hw*k-1.5*k,by+1.5*k); c.fill();
+        c.fillStyle = colT; c.beginPath(); c.moveTo(x-hw*k,by); c.lineTo(cx,ty); c.lineTo(x+hw*k,by); c.quadraticCurveTo(x,by+3.5*k,x-hw*k,by); c.fill();
+        c.fillStyle = hexMix(colT,-0.25); c.beginPath(); c.moveTo(cx,ty); c.lineTo(x+hw*k,by); c.quadraticCurveTo(x+hw*0.4*k,by+2.5*k,x+1*k,by+2*k); c.closePath(); c.fill();
+        c.fillStyle = hexMix(colT,0.25); c.beginPath(); c.moveTo(cx,ty+2*k); c.lineTo(x-hw*0.6*k,by-1*k); c.lineTo(x-hw*0.2*k,by-1*k); c.closePath(); c.fill(); });
+      break; }
+    case "sakura": {
+      trunk(c,x,y,27*k,5.5*k,"#6E4632",lean);
+      c.strokeStyle="#6E4632"; c.lineWidth=2.2*k; c.lineCap="round"; c.beginPath(); c.moveTo(x+lean*0.6,y-19*k); c.quadraticCurveTo(x-6*k,y-24*k,x-10*k,y-31*k); c.moveTo(x+lean*0.7,y-22*k); c.quadraticCurveTo(x+6*k,y-27*k,x+10*k,y-32*k); c.stroke();
+      const cx = x+lean+sw;
+      canopy(c,[[cx,y-43*k,13*k],[cx-12*k,y-35*k,10*k],[cx+12*k,y-36*k,10.5*k],[cx+3*k,y-52*k,8.5*k],[cx-7*k,y-48*k,8*k]], tint("#F2A3C0"), k, {dots:14, seed});
+      const FR = seeded(seed+9); for (let i=0;i<7;i++){ circ(c,cx+(FR()-0.5)*30*k,y-(32+FR()*24)*k,1.3*k,"#FFFFFF"); }
+      if (grow>=1) petalFall(c,x,y,k,t||0,seed,"#F7C3D6");
+      break; }
+  }
+}
+function plantIcon(canvas, type){
+  const d = 2; canvas.width = 36*d; canvas.height = 36*d;
+  const c = canvas.getContext("2d"); c.scale(d,d);
+  const big = ["birch","sakura","pine","sapling"].includes(type);
+  if (spritesReady){
+    const off = document.createElement("canvas"); off.width = 260; off.height = 260; const o = off.getContext("2d");
+    drawPlantSprite(o, type, 130, 200, 0.9, 0, 7, 1, false);
+    let data; try { data = o.getImageData(0,0,260,260).data; } catch(e){ const T = {meadow:0.4,toadstool:0.36,lavender:0.3,sapling:0.2,berry:0.32,birch:0.17,pine:0.17,sakura:0.17}; drawPlantSprite(c, type, 18, 31, T[type]||0.2, 0, 7, 1, false); return; }
+    let x0=260,y0=260,x1=0,y1=0;
+    for (let yy=0;yy<260;yy++) for (let xx=0;xx<260;xx++) if (data[(yy*260+xx)*4+3]>20){ if(xx<x0)x0=xx; if(xx>x1)x1=xx; if(yy<y0)y0=yy; if(yy>y1)y1=yy; }
+    if (x1>x0){ const w=x1-x0+1, h=y1-y0+1, k=Math.min(30/w,30/h); c.imageSmoothingQuality="high"; c.drawImage(off,x0,y0,w,h,18-w*k/2,33-h*k,w*k,h*k); }
+    return;
+  }
+  drawPlant(c, type, 18, big ? 33 : 28, big ? 0.52 : 0.82, 0, 7, 1);
+}
+
+function growth(p){ const born = p.ts || new Date(p.date+"T12:00:00").getTime(); const age = Math.max(0, Date.now()-born); return Math.min(1, 0.6 + 0.4*age/(3*86400000)); }
+let justPlanted = null;
+/* ---------- Kenney sprites ---------- */
+const SP = {}; let spritesReady = false;
+function loadSprites(){
+  const meta = window.SPRITES || {};
+  const keys = Object.keys(meta);
+  return Promise.all(keys.map(k => new Promise(res => {
+    const img = new Image();
+    img.onload = () => {
+      const m = meta[k], nc = document.createElement("canvas"); nc.width = m.w; nc.height = m.h;
+      const x = nc.getContext("2d"); x.drawImage(img,0,0); x.globalCompositeOperation = "source-atop"; x.fillStyle = "rgba(18,26,62,.32)"; x.fillRect(0,0,m.w,m.h);
+      SP[k] = { img, night: nc, ...m }; res();
+    };
+    img.onerror = res; img.src = `assets/${k}.png`;
+  }))).then(() => { spritesReady = Object.keys(SP).length > 20; });
+}
+const VAR = {
+  sapling:["sap_small","sap_thin","sap_simple"],
+  berry:["bush_large","bush_detailed","bush_triangle"],
+  birch:["gold_fat","gold_default","gold_oak","gold_detailed"],
+  pine:["pine_round","pine_roundC","pine_tall","pine_tallB","pine_default"],
+  sakura:["sak_oak","sak_default","sak_detailed","sak_fat"]
+};
+const BOOST = { sapling:1.15, berry:1.5, birch:1.3, pine:1.3, sakura:1.35 };
+function spr(c, key, x, y, sc, night, skew){
+  const S = SP[key] || SP[key.replace("_NW","_NE")]; if (!S) return;
+  const src = night ? S.night : S.img;
+  if (skew){ c.save(); c.translate(x,y); c.transform(1,0,skew,1,0,0); c.drawImage(src, -S.ax*sc, -S.ay*sc, S.w*sc, S.h*sc); c.restore(); }
+  else c.drawImage(src, x - S.ax*sc, y - S.ay*sc, S.w*sc, S.h*sc);
+}
+function cluster(R, items, n, spread){
+  const out = [];
+  for (let i=0;i<n;i++){ const a = R()*Math.PI*2, d = spread*(0.3+R()*0.7); out.push({ key: items[Math.floor(R()*items.length)] + (R()>0.5?"_NE":"_NW"), dx: Math.cos(a)*d, dy: Math.sin(a)*d*0.5 }); }
+  return out.sort((a,b) => a.dy-b.dy);
+}
+function drawPlantSprite(c, type, x, y, base, t, seed, grow, night){
+  const R = seeded(seed), dir = R()>0.5 ? "_NE" : "_NW";
+  const k = base * (0.45 + 0.55*grow);
+  const sway = Math.sin((t||0)/1300 + seed) * 0.022;
+  const tw = base*130;
+  if (VAR[type]){
+    if (grow < 0.35){ spr(c, "grass_leafsLarge"+dir, x, y, base*1.3, night, sway); return; }
+    const key = VAR[type][Math.floor(R()*VAR[type].length)] + dir;
+    spr(c, key, x, y, k*BOOST[type]*(0.92+R()*0.16), night, sway);
+    if (type==="berry"){ const BR = seeded(seed+5); for (let i=0;i<7;i++){ const bx = x+(BR()-0.5)*tw*0.26*k/base, by = y-(4+BR()*22)*k*1.5; c.fillStyle = night?"#8E2B3A":"#D8414F"; c.beginPath(); c.arc(bx,by,Math.max(1.4,2.2*k*1.4),0,Math.PI*2); c.fill(); c.fillStyle="rgba(255,230,230,.8)"; c.beginPath(); c.arc(bx-0.6,by-0.6,Math.max(0.5,0.7*k*1.4),0,Math.PI*2); c.fill(); } }
+    if (type==="sakura" && grow>=1) petalFall(c, x, y, base*1.9, t||0, seed, "#F7C3D6");
+    return;
+  }
+  const spread = tw*0.2;
+  let parts;
+  if (type==="meadow") parts = cluster(R, ["flower_redA","flower_redB","flower_yellowA","flower_yellowB","flower_yellowC","flower_purpleA","flower_redC"], 7, spread).concat(cluster(R,["grass","grass_large"],2,spread));
+  else if (type==="toadstool") parts = [{key:"mushroom_redGroup"+dir,dx:-spread*0.2,dy:0},{key:"mushroom_redTall_NE",dx:spread*0.45,dy:spread*0.15},{key:"grass_NE",dx:-spread*0.6,dy:spread*0.2}];
+  else if (type==="lavender") parts = [{key:"plant_bushDetailed"+dir,dx:spread*0.35,dy:-spread*0.1}].concat(cluster(R,["flower_purpleA","flower_purpleB","flower_purpleC"],6,spread));
+  parts.sort((a,b) => a.dy-b.dy).forEach(p => spr(c, p.key, x+p.dx, y+p.dy, base*(type==="toadstool"?2.1:2.1), night, p.key.startsWith("flower")||p.key.startsWith("grass") ? sway*1.5 : 0));
+}
+function petalFall(c,x,y,s,t,seed,col){
+  const R = seeded(seed);
+  for (let i=0;i<3;i++){ const ph = R()*4000, dur = 3800+R()*2000, k = ((t+ph)%dur)/dur;
+    const px = x+(R()-0.5)*30*s+Math.sin(k*6+i)*6*s, py = y-44*s+k*50*s;
+    c.globalAlpha = Math.min(1,(1-k)*2); c.fillStyle = col; c.beginPath(); c.ellipse(px,py,2.2*s,1.3*s,k*6,0,Math.PI*2); c.fill(); c.globalAlpha = 1; }
+}
+
+/* ---------- Family ---------- */
+const family = [
+  { name:"Ayah",  h:34, shirt:"#5B7FB5", pants:"#3B4A66", hair:"#2B211C", x:2.5, y:5.5, face:1, ph:0 },
+  { name:"Amma",  h:31, shirt:"#C77BA0", pants:"#7C4E6A", hair:"#3A2A22", x:2.5, y:6.2, face:1, ph:1 },
+  { name:"Aisha", h:20, shirt:"#F29BBE", pants:"#F29BBE", hair:"#3A2A22", x:2.5, y:6.8, face:1, ph:2 }
+];
+let walk = { path:[], pause:0, tagsUntil:0, hearts:[] };
+function walkable(x,y){ return x>=0 && y>=0 && x<state.size && y<state.size && !isWater(x,y); }
+function bfs(sx,sy,tx,ty,avoidPlants){
+  const key=(x,y)=>x+","+y, prev=new Map([[key(sx,sy),null]]), q=[[sx,sy]];
+  while(q.length){
+    const [x,y]=q.shift();
+    if (x===tx && y===ty){ const out=[]; let k=key(x,y); while(k){ const [a,b]=k.split(",").map(Number); out.unshift([a+0.5,b+0.5]); k=prev.get(k); } return out; }
+    for (const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+      const nx=x+dx, ny=y+dy, k=key(nx,ny);
+      if (!prev.has(k) && walkable(nx,ny) && (!avoidPlants || !plantAt(nx,ny) || (nx===tx&&ny===ty))){ prev.set(k,key(x,y)); q.push([nx,ny]); }
+    }
+  }
+  return null;
+}
+function newWalkTarget(){
+  const L = family[0], sx = Math.floor(L.x), sy = Math.floor(L.y);
+  for (let tries=0; tries<40; tries++){
+    const tx = Math.floor(Math.random()*state.size), ty = Math.floor(Math.random()*state.size);
+    if (!walkable(tx,ty) || plantAt(tx,ty) || (tx===sx&&ty===sy)) continue;
+    const p = bfs(sx,sy,tx,ty,true) || bfs(sx,sy,tx,ty,false);
+    if (p && p.length>2){ walk.path = p.slice(1); return; }
+  }
+  walk.pause = 1500;
+}
+function startVisit(){
+  const free = freeTiles().filter(([x,y]) => x>0 && y>0);
+  const [sx,sy] = free.length ? free[Math.floor(Math.random()*free.length)] : [1,5];
+  const offs = [[0,0],[0.32,0.08],[0.1,0.36]];
+  family.forEach((m,i) => { m.x = sx+0.35+offs[i][0]; m.y = sy+0.3+offs[i][1]; m.px = undefined; });
+  walk.path = []; walk.pause = 1800; walk.tagsFrom = performance.now() + 300; walk.tagsUntil = performance.now() + 5500; walk.hearts = [];
+  $("visitCap").textContent = `${CONFIG.family[0]}, ${CONFIG.family[1]} and ${CONFIG.family[2]} out for a walk in your forest`;
+  document.body.classList.add("visiting");
+  setTimeout(resize, 30);
+}
+function stopVisit(){ document.body.classList.remove("visiting"); setTimeout(resize, 30); }
+function updateFamily(dt){
+  const L = family[0];
+  if (walk.pause > 0){ walk.pause -= dt; if (walk.pause <= 0 && !walk.path.length) newWalkTarget(); }
+  else if (walk.path.length){
+    const [tx,ty] = walk.path[0], dx = tx-L.x, dy = ty-L.y, d = Math.hypot(dx,dy), sp = 0.0011*dt;
+    if (d < sp){ L.x=tx; L.y=ty; walk.path.shift(); if (!walk.path.length){ walk.pause = 1400 + Math.random()*1600; walk.hearts.push({ t:performance.now() }); } }
+    else { L.x += dx/d*sp; L.y += dy/d*sp; }
+  } else if (walk.pause <= 0) newWalkTarget();
+  for (let i=1;i<family.length;i++){
+    const m = family[i], f = family[i-1], dx=f.x-m.x, dy=f.y-m.y, d=Math.hypot(dx,dy), gap = 0.42;
+    if (d > gap){ const step = Math.min(d-gap, 0.0013*dt); m.x += dx/d*step; m.y += dy/d*step; }
+  }
+  family.forEach(m => {
+    if (m.px!==undefined){ const sdx = (m.x-m.y)-(m.px-m.py); if (Math.abs(sdx)>0.0004) m.face = sdx>0?1:-1; m.moving = Math.hypot(m.x-m.px,m.y-m.py) > 0.00015; }
+    m.px=m.x; m.py=m.y;
+  });
+}
+function drawPerson(c,m,s,t){
+  const [x,y] = toScreen(m.x,m.y);
+  const H = m.h*s*1.35, step = m.moving ? Math.sin(t/120 + m.ph) : 0, bob = m.moving ? Math.abs(step)*1.2*s : 0;
+  ell(c,x,y,7*s*(m.h/34)+2*s,3*s,"rgba(0,0,0,.22)");
+  const legH = H*0.32, bodyH = H*0.38, headR = H*0.16;
+  c.strokeStyle = m.pants; c.lineWidth = Math.max(2, 3*s*(m.h/34)); c.lineCap="round";
+  c.beginPath(); c.moveTo(x-2*s,y-legH-bob); c.lineTo(x-2*s+step*3*s,y); c.moveTo(x+2*s,y-legH-bob); c.lineTo(x+2*s-step*3*s,y); c.stroke();
+  const by = y-legH-bob;
+  c.fillStyle = m.shirt;
+  if (m.name==="Aisha" || m.name==="Amma"){ c.beginPath(); c.moveTo(x-4*s*(m.h/30),by-bodyH); c.lineTo(x+4*s*(m.h/30),by-bodyH); c.lineTo(x+7*s*(m.h/30),by+2*s); c.lineTo(x-7*s*(m.h/30),by+2*s); c.closePath(); c.fill(); }
+  else { c.beginPath(); c.roundRect ? c.roundRect(x-5.5*s,by-bodyH,11*s,bodyH+1*s,3*s) : c.rect(x-5.5*s,by-bodyH,11*s,bodyH+1*s); c.fill(); }
+  const hy = by-bodyH-headR*0.9;
+  circ(c,x,hy,headR,"#E8B48E");
+  c.fillStyle = m.hair; c.beginPath(); c.arc(x,hy-headR*0.15,headR*1.02,Math.PI*1.05,Math.PI*1.95); c.fill();
+  if (m.name==="Aisha"){ circ(c,x-headR*1.05,hy-headR*0.2,headR*0.38,m.hair); circ(c,x+headR*1.05,hy-headR*0.2,headR*0.38,m.hair); circ(c,x+headR*0.55,hy-headR*0.95,headR*0.28,"#FF7FAE"); }
+  if (m.name==="Amma"){ circ(c,x-m.face*headR*0.85,hy-headR*0.35,headR*0.45,m.hair); }
+  circ(c,x+m.face*headR*0.35,hy+headR*0.05,Math.max(0.9,headR*0.12),"#3A2A22");
+  if (false){
+    c.font = `800 ${Math.max(11,12*s)}px Nunito, sans-serif`; c.textAlign="center";
+    const tw = c.measureText(m.name).width + 12;
+    c.fillStyle="rgba(255,253,249,.92)"; c.beginPath(); c.roundRect ? c.roundRect(x-tw/2,hy-headR-26*s,tw,18*s,9*s) : c.rect(x-tw/2,hy-headR-26*s,tw,18*s); c.fill();
+    c.fillStyle="#3A332E"; c.fillText(m.name,x,hy-headR-13*s);
+  }
+}
+
+/* ---------- Render ---------- */
+let last = performance.now();
+function frame(now){
+  const dt = Math.min(50, now-last); last = now;
+  const visiting = document.body.classList.contains("visiting");
+  if (visiting) updateFamily(dt);
+  const c = ctx; c.setTransform(DPR,0,0,DPR,0,0);
+  const P = period(), N = state.size, s = G.tw/64;
+  const g = c.createLinearGradient(0,0,0,H); g.addColorStop(0,P.sky[0]); g.addColorStop(1,P.sky[1]);
+  c.fillStyle = g; c.fillRect(0,0,W,H);
+  if (P.night){
+    stars.forEach(st => { c.globalAlpha = 0.4+0.6*Math.abs(Math.sin(now/1400+st.p)); circ(c,st.x*W,st.y*H,st.r,"#FFFFFF"); });
+    c.globalAlpha = 1;
+    circ(c,W*0.82,H*0.14,Math.min(W,H)*0.09,"rgba(255,244,196,.12)"); circ(c,W*0.82,H*0.14,Math.min(W,H)*0.045,P.sun);
+  } else {
+    circ(c,W*0.82,H*0.14,Math.min(W,H)*0.08,"rgba(255,255,255,.25)"); circ(c,W*0.82,H*0.14,Math.min(W,H)*0.05,P.sun);
+    const cx = (now/60000*W*0.5) % (W+200) - 100;
+    ell(c,cx,H*0.12,50,14,"rgba(255,255,255,.8)"); ell(c,cx+30,H*0.1,34,13,"rgba(255,255,255,.8)");
+    ell(c,(cx+W*0.5)%(W+200)-100,H*0.22,40,11,"rgba(255,255,255,.65)");
+  }
+  const [tx0,ty0] = toScreen(0,0), [txR,tyR] = toScreen(N,0), [txB,tyB] = toScreen(N,N), [txL,tyL] = toScreen(0,N);
+  ell(c,txB,tyB+G.thick+G.th*1.0,N*G.tw*0.22,N*G.th*0.07,"rgba(0,0,0,.10)");
+  c.fillStyle = shade("#6E4B33",P.tint); c.beginPath(); c.moveTo(txL,tyL); c.lineTo(txB,tyB); c.lineTo(txB,tyB+G.thick); c.lineTo(txL,tyL+G.thick); c.closePath(); c.fill();
+  c.fillStyle = shade("#5A3B28",P.tint); c.beginPath(); c.moveTo(txB,tyB); c.lineTo(txR,tyR); c.lineTo(txR,tyR+G.thick); c.lineTo(txB,tyB+G.thick); c.closePath(); c.fill();
+  c.strokeStyle="rgba(0,0,0,.08)"; c.lineWidth=1;
+  for (let k=1;k<4;k++){ c.beginPath(); c.moveTo(txL,tyL+G.thick*k/4); c.lineTo(txB,tyB+G.thick*k/4); c.lineTo(txR,tyR+G.thick*k/4); c.stroke(); }
+  for (let x=0;x<N;x++) for (let y=0;y<N;y++){
+    const [a,b] = toScreen(x,y);
+    c.beginPath(); c.moveTo(a,b); c.lineTo(a+G.tw/2,b+G.th/2); c.lineTo(a,b+G.th); c.lineTo(a-G.tw/2,b+G.th/2); c.closePath();
+    if (isWater(x,y)){ c.fillStyle = shade((x+y)%2?"#3F7FC1":"#4A8BCB",P.tint); c.fill();
+      c.strokeStyle="rgba(255,255,255,.35)"; c.lineWidth=1.2; const off = Math.sin(now/700+x+y)*3*s; c.beginPath(); c.moveTo(a-8*s+off,b+G.th/2); c.lineTo(a+8*s+off,b+G.th/2); c.stroke(); }
+    else { c.fillStyle = shade((x+y)%2?"#5E9A5E":"#6AA866",P.tint); c.fill(); c.strokeStyle="rgba(0,0,0,.06)"; c.lineWidth=1; c.stroke(); }
+    if (selected && selected[0]===x && selected[1]===y && !visiting){ c.strokeStyle="#FFF4C4"; c.lineWidth=2.5; c.stroke(); c.fillStyle="rgba(255,244,196,.25)"; c.fill(); }
+  }
+  const items = [];
+  STONES.forEach(([x,y],i) => { if (x<N && y<N && !plantAt(x,y)) items.push({ k:x+y+0.9, d:() => { const [a,b] = toScreen(x+0.5,y+0.5);
+    if (spritesReady){ spr(c,["rock_a","rock_b"][i%2]+(i%2?"_NE":"_NW"),a-5*s,b,G.tw/130*1.1,P.night); spr(c,"rock_b_NW",a+7*s,b+3*s,G.tw/130*0.8,P.night); }
+    else { ell(c,a-6*s,b,6*s,3*s,shade("#9AA3B5",P.tint)); ell(c,a+6*s,b+3*s,5*s,2.6*s,shade("#8D96A9",P.tint)); } } }); });
+  state.plants.forEach(p => items.push({ k:p.x+p.y+1, d:() => { const [a,b] = toScreen(p.x+0.5,p.y+0.5);
+    if (spritesReady) drawPlantSprite(c,p.type,a,b,G.tw/130,now,p.x*131+p.y*17+3,growth(p),P.night); else drawPlant(c,p.type,a,b+2*s,s,now,p.x*131+p.y*17+3,growth(p)); } }));
+  if (spritesReady){
+    for (let x=0;x<N;x++) for (let y=0;y<N;y++){
+      if (plantAt(x,y)) continue;
+      const R = seeded(x*977+y*131+5), roll = R();
+      if (isWater(x,y)){ if (roll<0.4){ const [a,b] = toScreen(x+0.3+R()*0.4,y+0.3+R()*0.4), lk = (R()>0.5?"lily_large":"lily_small")+"_NE"; items.push({ k:x+y+0.2, d:() => spr(c,lk,a,b,G.tw/130*1.6,P.night) }); } continue; }
+      if (roll < 0.28){ const [a,b] = toScreen(x+0.25+R()*0.5,y+0.25+R()*0.5), key = ["grass","grass_large","grass_leafs","flower_yellowA","grass"][Math.floor(R()*5)]+(R()>0.5?"_NE":"_NW");
+        items.push({ k:x+y+0.6, d:() => spr(c,key,a,b,G.tw/130*1.25,P.night,Math.sin(now/1300+x+y)*0.03) }); }
+    }
+  }
+  if (visiting) family.forEach(m => items.push({ k:m.x+m.y+0.05, d:() => drawPerson(c,m,s,now) }));
+  items.sort((a,b) => a.k-b.k).forEach(i => i.d());
+  if (justPlanted && now - justPlanted.t < 3000 && !visiting){
+    const k = (now-justPlanted.t)/3000, [a,b] = toScreen(justPlanted.x+0.5, justPlanted.y+0.5);
+    c.strokeStyle = `rgba(255,244,196,${1-k})`; c.lineWidth = 3; c.beginPath(); c.ellipse(a,b,G.tw*0.3*(0.6+k),G.th*0.3*(0.6+k),0,0,Math.PI*2); c.stroke();
+    for (let i=0;i<8;i++){ const ang = i/8*Math.PI*2, r = G.tw*0.25*(0.5+k); circ(c,a+Math.cos(ang)*r,b-G.th*0.6-Math.sin(ang)*r*0.6-k*20,2.5*(1-k)+0.5,`rgba(255,230,120,${1-k})`); }
+  }
+  if (P.night) flies.forEach(f => { const fx = f.fx*N/8 + Math.sin(now/1700*f.s+f.p)*0.6, fy = f.fy*N/8 + Math.cos(now/2100*f.s+f.p)*0.6;
+    const [a,b] = toScreen(fx,fy); const al = 0.35+0.65*Math.abs(Math.sin(now/600+f.p)); circ(c,a,b-18*s,6*s,`rgba(255,236,140,${al*0.18})`); circ(c,a,b-18*s,1.8*s,`rgba(255,240,160,${al})`); });
+  if (visiting){
+    walk.hearts = walk.hearts.filter(h => now-h.t < 2200);
+    walk.hearts.forEach(h => { const k = (now-h.t)/2200, A = family[2], [a,b] = toScreen(A.x,A.y);
+      c.globalAlpha = 1-k; c.fillStyle="#E8618C"; c.font=`${16*s+6}px sans-serif`; c.textAlign="center"; c.fillText("♥", a+8*s, b-30*s - k*30*s); c.globalAlpha=1; });
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ---------- Input on island ---------- */
+cv.addEventListener("pointerdown", e => {
+  if (document.body.classList.contains("visiting")) return;
+  const r = cv.getBoundingClientRect(); const [x,y] = toTile(e.clientX-r.left, e.clientY-r.top);
+  if (x<0||y<0||x>=state.size||y>=state.size) { selected=null; $("hint").textContent="Tap a grass tile to pick a spot, or just plant below"; return; }
+  if (isWater(x,y)) { $("hint").textContent = "That's the stream. Pick a grass tile."; return; }
+  const p = plantAt(x,y);
+  if (p){ selected=null; $("hint").textContent = `${plantName(p.type)}: ${p.text}`; return; }
+  selected=[x,y]; $("hint").textContent = "Spot picked. Now plant a win below.";
+});
+$("zin").onclick = () => { zoom = Math.min(1.7, zoom+0.15); layout(); };
+$("zout").onclick = () => { zoom = Math.max(0.7, zoom-0.15); layout(); };
+window.addEventListener("resize", resize);
+
+if (TEST) $("switchView").href = "library.html?test";
+/* ---------- Panel ---------- */
+let chosen = "meadow";
+function buildPlants(){
+  $("plants").innerHTML = PLANTS.map(p => `<button class="pl${p.id===chosen?" on":""}" data-id="${p.id}"><canvas></canvas><span><small>${p.tag}</small><b>${p.name}</b></span></button>`).join("");
+  document.querySelectorAll(".pl").forEach(b => { plantIcon(b.querySelector("canvas"), b.dataset.id); b.onclick = () => { chosen = b.dataset.id; buildPlants(); }; });
+}
+$("quick").innerHTML = CONFIG.quickWins.map(q => `<button>+ ${q}</button>`).join("");
+document.querySelectorAll("#quick button").forEach(b => b.onclick = () => { $("winText").value = b.textContent.replace(/^\+ /,""); $("winErr").style.display="none"; });
+$("winText").addEventListener("input", () => $("winErr").style.display="none");
+
+function plantWin(text, type, silent){
+  let spot = selected && !plantAt(...selected) ? selected : null;
+  if (!spot){
+    let free = freeTiles();
+    if (!free.length){ state.size += 2; free = freeTiles(); if (!silent) toast("Your island grew bigger!"); resize(); }
+    spot = free[Math.floor(Math.random()*free.length)];
+  }
+  justPlanted = { x:spot[0], y:spot[1], t:performance.now() };
+  state.plants.push({ x:spot[0], y:spot[1], type, text, date:ymd(new Date()), ts: silent ? Date.now() - Math.random()*4*86400000 : Date.now() });
+  selected = null; save();
+}
+$("plantBtn").onclick = () => {
+  const text = $("winText").value.trim();
+  if (!text){ $("winErr").style.display="block"; $("winText").focus(); return; }
+  plantWin(text, chosen);
+  $("winText").value = ""; $("hint").textContent = "Planted! Tap another tile for the next one.";
+  renderPanel(); afterProgress(`${plantName(chosen)} planted`);
+};
+function renderJournal(){
+  const list = state.plants.slice().reverse();
+  $("jCount").textContent = `${list.length} ${list.length===1?"memory":"memories"}`;
+  $("journal").innerHTML = list.length ? list.slice(0,40).map((p,i) => `<div class="row"><canvas data-t="${p.type}"></canvas><div><b>${esc(p.text)}</b><span>${plantName(p.type)} · ${new Date(p.date+"T00:00:00").toLocaleDateString(undefined,{day:"numeric",month:"short"})}</span></div></div>`).join("")
+    : `<p class="muted" style="margin-top:10px">Your first win will show up here.</p>`;
+  document.querySelectorAll("#journal canvas").forEach(cn => plantIcon(cn, cn.dataset.t));
+}
+const esc = t => t.replace(/[&<>"]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
+function renderHeader(){
+  const c = cfg();
+  $("islandName").textContent = c.islandName;
+  const P = period();
+  $("timeChip").textContent = `${P.night?"☾":"☀"} ${P.name} · ${new Date().toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}`;
+  $("countChip").textContent = `♣ ${state.plants.length} / ${capacity()}`;
+  if (c.deadline){ const diff = Math.ceil((new Date(c.deadline+"T00:00:00") - new Date(ymd(new Date())+"T00:00:00"))/86400000); $("daysChip").textContent = `${Math.max(0,diff)} ${c.deadlineLabel}`; }
+  const d = Math.floor(Date.now()/86400000);
+  $("daily").innerHTML = `${CONFIG.daily[d % CONFIG.daily.length]}<small>${CONFIG.fromName}</small>`;
+}
+function renderPanel(){ renderHeader(); renderJournal(); }
+
+/* ---------- Notes ---------- */
+const nid = n => `${n.kind}:${n.at}`;
+const countFor = k => k==="wins" ? state.plants.length : k==="sprints" ? state.sprints : state.plants.filter(p => p.type==="sakura").length;
+function checkUnlocks(){ const f = CONFIG.notes.filter(n => !state.unlocked.includes(nid(n)) && countFor(n.kind) >= n.at); f.forEach(n => state.unlocked.push(nid(n))); save(); return f; }
+const whenText = n => n.kind==="wins" ? `After ${n.at} win${n.at===1?"":"s"}` : n.kind==="sprints" ? `After ${n.at} sprint${n.at===1?"":"s"}` : `Sakura #${n.at}`;
+function showNote(n, rest){
+  hearts();
+  openSheet(`<div class="muted" style="margin-bottom:10px">${whenText(n)}, a note unlocked</div><div class="note-card">${n.text}<div class="from">Love, ${CONFIG.fromName}</div></div><button class="close" id="noteOk">${rest.length?"Next note":"Close"}</button>`);
+  $("noteOk").onclick = () => rest.length ? showNote(rest[0], rest.slice(1)) : closeSheet();
+}
+function afterProgress(msg){
+  const f = checkUnlocks();
+  if (f.length) showNote(f[0], f.slice(1)); else { hearts(); toast(msg); }
+}
+$("notesBtn").onclick = () => {
+  const open = CONFIG.notes.filter(n => state.unlocked.includes(nid(n))), locked = CONFIG.notes.length - open.length;
+  openSheet(`<h2>Notes from ${CONFIG.fromName}</h2><div class="nl">${open.length ? open.map(n => `<div class="item"><div class="when">${whenText(n)}</div><div class="t">${n.text}</div></div>`).join("") : `<p class="muted">Nothing yet. Plant your first win and see what happens.</p>`}</div>${locked?`<p class="muted">&#9825; ${locked} more waiting to be unlocked</p>`:""}<button class="close" onclick="closeSheet()">Close</button>`);
+};
+function openSheet(h){ $("sheet").innerHTML = h; $("overlay").classList.add("show"); }
+function closeSheet(){ $("overlay").classList.remove("show"); }
+$("overlay").addEventListener("click", e => { if (e.target.id==="overlay") closeSheet(); });
+let toastT;
+function toast(msg){ $("hint").textContent = msg; clearTimeout(toastT); toastT = setTimeout(() => $("hint").textContent = "Tap a grass tile to pick a spot, or just plant below", 4000); }
+
+/* ---------- Writing sprint ---------- */
+let timer=null, endAt=0, remaining=0, paused=false, wakeLock=null, total=0;
+const msgs = ["One sentence at a time","You're doing great","Just keep the words coming","Almost there","Breathe, then write"];
+const fmt = ms => { const t = Math.max(0,Math.ceil(ms/1000)); return `${String(Math.floor(t/60)).padStart(2,"0")}:${String(t%60).padStart(2,"0")}`; };
+async function keepAwake(on){ try { if (on && "wakeLock" in navigator) wakeLock = await navigator.wakeLock.request("screen"); else if (!on && wakeLock){ await wakeLock.release(); wakeLock=null; } } catch(e){} }
+$("focusBtn").onclick = () => { total = cfg().focusMinutes*60000; endAt = Date.now()+total; paused=false; $("pauseBtn").textContent="Pause"; $("focus").classList.add("show"); keepAwake(true); tick(); timer = setInterval(tick, 500); };
+function tick(){
+  const left = paused ? remaining : endAt-Date.now();
+  $("timeLeft").textContent = fmt(left);
+  $("ringFg").setAttribute("stroke-dashoffset", String(553*(1-left/total)));
+  $("focusMsg").textContent = msgs[Math.min(msgs.length-1, Math.floor((1-left/total)*msgs.length))];
+  if (left<=0 && !paused) finishSprint(true);
+}
+function finishSprint(done){
+  clearInterval(timer); timer=null; $("focus").classList.remove("show"); keepAwake(false);
+  if (!done) return;
+  state.sprints++; save();
+  $("winText").value = `Writing sprint (${cfg().focusMinutes} min)`; chosen = "lavender"; buildPlants();
+  const f = checkUnlocks();
+  if (f.length) showNote(f[0], f.slice(1));
+  openSheetAfterNote();
+}
+function openSheetAfterNote(){
+  if ($("overlay").classList.contains("show")) return;
+  hearts(); toast("Sprint done! Plant it on your island.");
+  document.querySelector(".panel").scrollTo({ top: 200, behavior:"smooth" });
+}
+$("pauseBtn").onclick = () => { if (!paused){ remaining = endAt-Date.now(); paused=true; $("pauseBtn").textContent="Resume"; } else { endAt = Date.now()+remaining; paused=false; $("pauseBtn").textContent="Pause"; } };
+$("stopBtn").onclick = () => finishSprint(false);
+$("skipBtn").onclick = () => finishSprint(true);
+document.addEventListener("visibilitychange", () => { if (!document.hidden && timer) keepAwake(true); });
+
+/* ---------- Visit ---------- */
+$("visitBtn").onclick = startVisit;
+$("backBtn").onclick = stopVisit;
+
+/* ---------- Settings ---------- */
+$("gearBtn").onclick = () => {
+  const c = cfg();
+  openSheet(`<h2>Settings</h2><div class="form">
+    <label>Island name</label><input class="txt" id="sIsland" value="${esc(c.islandName)}">
+    <label>Sprint length (minutes)</label><input class="txt" id="sMin" type="number" min="1" max="90" value="${c.focusMinutes}">
+    <label>Countdown date</label><input class="txt" id="sDate" type="date" value="${c.deadline}">
+    <label>Countdown label</label><input class="txt" id="sLabel" value="${esc(c.deadlineLabel)}">
+    <button class="btn btn-green" style="margin-top:16px" id="sSave">Save</button><br>
+    <button class="danger" id="sReset">Reset the whole island</button></div>`);
+  $("sSave").onclick = () => { state.settings = { libraryName:(state.settings||{}).libraryName, islandName:$("sIsland").value.trim()||CONFIG.islandName, focusMinutes:Math.max(1,parseInt($("sMin").value)||25), deadline:$("sDate").value, deadlineLabel:$("sLabel").value.trim()||CONFIG.deadlineLabel }; save(); renderPanel(); closeSheet(); };
+  let armed=false; $("sReset").onclick = () => { if (!armed){ armed=true; $("sReset").textContent="Tap again to really reset"; return; } state = fresh(state.settings); save(); resize(); renderPanel(); closeSheet(); };
+};
+
+/* ---------- Test mode ---------- */
+if (TEST){
+  ["testFill","testReset"].forEach(id => $(id).style.display = "inline-block"); $("skipBtn").style.display = "";
+  $("testFill").onclick = () => {
+    const samples = ["Opened the doc","Wrote 300 words","Read 2 papers","Fixed the figures","Supervisor meeting","Finished a section","Rested without guilt"];
+    for (let i=0;i<5;i++) plantWin(samples[Math.floor(Math.random()*samples.length)], PLANTS[Math.floor(Math.random()*PLANTS.length)].id, true);
+    renderPanel(); afterProgress("5 test wins planted");
+  };
+  let armed=null; const rb=$("testReset");
+  rb.onclick = () => { if (!armed){ rb.textContent="Tap again"; armed=setTimeout(()=>{armed=null; rb.textContent="Reset (test)";},3000); return; }
+    clearTimeout(armed); armed=null; rb.textContent="Reset (test)"; state = fresh(state.settings); save(); resize(); renderPanel(); };
+}
+
+/* ---------- Hearts ---------- */
+function hearts(){
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  for (let i=0;i<14;i++){ const h=document.createElement("div"); h.className="heart"; h.textContent="♥"; h.style.left=(5+Math.random()*90)+"vw"; h.style.animationDelay=(Math.random()*.8)+"s"; h.style.fontSize=(18+Math.random()*22)+"px"; document.body.appendChild(h); setTimeout(()=>h.remove(),4200); }
+}
+
+buildPlants(); renderPanel(); resize(); requestAnimationFrame(frame);
+loadSprites().then(() => { buildPlants(); renderJournal(); });
+setInterval(renderHeader, 30000);
+</script>
+</body>
+</html>

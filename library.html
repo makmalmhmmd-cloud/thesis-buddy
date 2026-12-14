@@ -102,7 +102,7 @@ body.visiting .back,body.visiting .visit-cap{display:block}
     <div class="chips">
       <button class="chip test" id="testFill">+5 wins (test)</button>
       <button class="chip test" id="testReset">Reset (test)</button>
-      <a class="chip" id="switchView" href="index.html" style="text-decoration:none;color:inherit">Island view</a>
+      <a class="chip" id="switchView" href="island.html" style="text-decoration:none;color:inherit">Island view</a>
       <button class="chip visit" id="visitBtn">Visit Library</button>
       <div class="chip" id="timeChip">-</div>
       <div class="chip" id="daysChip">-</div>
@@ -490,7 +490,7 @@ cv.addEventListener("pointerdown", e => {
 window.addEventListener("resize", resize);
 
 const HINT = "Tap a book to see the win inside";
-if (TEST) $("switchView").href = "index.html?test";
+if (TEST) $("switchView").href = "island.html?test";
 /* ---------- Panel ---------- */
 let chosen = "meadow";
 function buildPlants(){
