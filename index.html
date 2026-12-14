@@ -161,6 +161,7 @@ body.visiting .back,body.visiting .visit-cap{display:block}
 </div>
 <div class="overlay" id="overlay"><div class="sheet" id="sheet"></div></div>
 
+<script src="assets/sprites.js"></script>
 <script>
 /* ================== EDIT THIS PART ================== */
 const CONFIG = {
@@ -307,7 +308,7 @@ function trunk(c,x,y,h,w,col,lean){
   c.fillStyle = col; c.beginPath(); c.moveTo(x-w/2,y); c.quadraticCurveTo(x-w*0.38, y-h*0.5, top-w*0.3, y-h); c.lineTo(top+w*0.3, y-h); c.quadraticCurveTo(x+w*0.38, y-h*0.5, x+w/2, y); c.closePath(); c.fill();
   c.fillStyle = hexMix(col,0.25); c.fillRect(x-w*0.3, y-h*0.95, w*0.18, h*0.85);
 }
-function petalFall(c,x,y,s,t,seed,col){
+function petalFallOld(c,x,y,s,t,seed,col){
   const R = seeded(seed);
   for (let i=0;i<3;i++){
     const ph = R()*4000, dur = 3800 + R()*2000, k = ((t+ph) % dur)/dur;
@@ -391,11 +392,81 @@ function drawPlant(c,type,x,y,s,t,seed,grow){
 function plantIcon(canvas, type){
   const d = 2; canvas.width = 36*d; canvas.height = 36*d;
   const c = canvas.getContext("2d"); c.scale(d,d);
-  const big = ["birch","sakura","pine"].includes(type);
+  const big = ["birch","sakura","pine","sapling"].includes(type);
+  if (spritesReady){
+    const off = document.createElement("canvas"); off.width = 260; off.height = 260; const o = off.getContext("2d");
+    drawPlantSprite(o, type, 130, 200, 0.9, 0, 7, 1, false);
+    let data; try { data = o.getImageData(0,0,260,260).data; } catch(e){ const T = {meadow:0.4,toadstool:0.36,lavender:0.3,sapling:0.2,berry:0.32,birch:0.17,pine:0.17,sakura:0.17}; drawPlantSprite(c, type, 18, 31, T[type]||0.2, 0, 7, 1, false); return; }
+    let x0=260,y0=260,x1=0,y1=0;
+    for (let yy=0;yy<260;yy++) for (let xx=0;xx<260;xx++) if (data[(yy*260+xx)*4+3]>20){ if(xx<x0)x0=xx; if(xx>x1)x1=xx; if(yy<y0)y0=yy; if(yy>y1)y1=yy; }
+    if (x1>x0){ const w=x1-x0+1, h=y1-y0+1, k=Math.min(30/w,30/h); c.imageSmoothingQuality="high"; c.drawImage(off,x0,y0,w,h,18-w*k/2,33-h*k,w*k,h*k); }
+    return;
+  }
   drawPlant(c, type, 18, big ? 33 : 28, big ? 0.52 : 0.82, 0, 7, 1);
 }
 
 function growth(p){ const born = p.ts || new Date(p.date+"T12:00:00").getTime(); const age = Date.now()-born; return age < 4*3600000 ? 0.2 : Math.min(1, 0.45 + 0.55*age/(3*86400000)); }
+/* ---------- Kenney sprites ---------- */
+const SP = {}; let spritesReady = false;
+function loadSprites(){
+  const meta = window.SPRITES || {};
+  const keys = Object.keys(meta);
+  return Promise.all(keys.map(k => new Promise(res => {
+    const img = new Image();
+    img.onload = () => {
+      const m = meta[k], nc = document.createElement("canvas"); nc.width = m.w; nc.height = m.h;
+      const x = nc.getContext("2d"); x.drawImage(img,0,0); x.globalCompositeOperation = "source-atop"; x.fillStyle = "rgba(18,26,62,.32)"; x.fillRect(0,0,m.w,m.h);
+      SP[k] = { img, night: nc, ...m }; res();
+    };
+    img.onerror = res; img.src = `assets/${k}.png`;
+  }))).then(() => { spritesReady = Object.keys(SP).length > 20; });
+}
+const VAR = {
+  sapling:["sap_small","sap_thin","sap_simple"],
+  berry:["bush_large","bush_detailed","bush_triangle"],
+  birch:["gold_fat","gold_default","gold_oak","gold_detailed"],
+  pine:["pine_round","pine_roundC","pine_tall","pine_tallB","pine_default"],
+  sakura:["sak_oak","sak_default","sak_detailed","sak_fat"]
+};
+const BOOST = { sapling:1.15, berry:1.5, birch:1.3, pine:1.3, sakura:1.35 };
+function spr(c, key, x, y, sc, night, skew){
+  const S = SP[key] || SP[key.replace("_NW","_NE")]; if (!S) return;
+  const src = night ? S.night : S.img;
+  if (skew){ c.save(); c.translate(x,y); c.transform(1,0,skew,1,0,0); c.drawImage(src, -S.ax*sc, -S.ay*sc, S.w*sc, S.h*sc); c.restore(); }
+  else c.drawImage(src, x - S.ax*sc, y - S.ay*sc, S.w*sc, S.h*sc);
+}
+function cluster(R, items, n, spread){
+  const out = [];
+  for (let i=0;i<n;i++){ const a = R()*Math.PI*2, d = spread*(0.3+R()*0.7); out.push({ key: items[Math.floor(R()*items.length)] + (R()>0.5?"_NE":"_NW"), dx: Math.cos(a)*d, dy: Math.sin(a)*d*0.5 }); }
+  return out.sort((a,b) => a.dy-b.dy);
+}
+function drawPlantSprite(c, type, x, y, base, t, seed, grow, night){
+  const R = seeded(seed), dir = R()>0.5 ? "_NE" : "_NW";
+  const k = base * (0.45 + 0.55*grow);
+  const sway = Math.sin((t||0)/1300 + seed) * 0.022;
+  const tw = base*130;
+  if (VAR[type]){
+    if (grow < 0.35){ spr(c, "grass_leafsLarge"+dir, x, y, base*1.3, night, sway); return; }
+    const key = VAR[type][Math.floor(R()*VAR[type].length)] + dir;
+    spr(c, key, x, y, k*BOOST[type]*(0.92+R()*0.16), night, sway);
+    if (type==="berry"){ const BR = seeded(seed+5); for (let i=0;i<7;i++){ const bx = x+(BR()-0.5)*tw*0.26*k/base, by = y-(4+BR()*22)*k*1.5; c.fillStyle = night?"#8E2B3A":"#D8414F"; c.beginPath(); c.arc(bx,by,Math.max(1.4,2.2*k*1.4),0,Math.PI*2); c.fill(); c.fillStyle="rgba(255,230,230,.8)"; c.beginPath(); c.arc(bx-0.6,by-0.6,Math.max(0.5,0.7*k*1.4),0,Math.PI*2); c.fill(); } }
+    if (type==="sakura" && grow>=1) petalFall(c, x, y, base*1.9, t||0, seed, "#F7C3D6");
+    return;
+  }
+  const spread = tw*0.2;
+  let parts;
+  if (type==="meadow") parts = cluster(R, ["flower_redA","flower_redB","flower_yellowA","flower_yellowB","flower_yellowC","flower_purpleA","flower_redC"], 7, spread).concat(cluster(R,["grass","grass_large"],2,spread));
+  else if (type==="toadstool") parts = [{key:"mushroom_redGroup"+dir,dx:-spread*0.2,dy:0},{key:"mushroom_redTall_NE",dx:spread*0.45,dy:spread*0.15},{key:"grass_NE",dx:-spread*0.6,dy:spread*0.2}];
+  else if (type==="lavender") parts = [{key:"plant_bushDetailed"+dir,dx:spread*0.35,dy:-spread*0.1}].concat(cluster(R,["flower_purpleA","flower_purpleB","flower_purpleC"],6,spread));
+  parts.sort((a,b) => a.dy-b.dy).forEach(p => spr(c, p.key, x+p.dx, y+p.dy, base*(type==="toadstool"?1.9:1.7), night, p.key.startsWith("flower")||p.key.startsWith("grass") ? sway*1.5 : 0));
+}
+function petalFall(c,x,y,s,t,seed,col){
+  const R = seeded(seed);
+  for (let i=0;i<3;i++){ const ph = R()*4000, dur = 3800+R()*2000, k = ((t+ph)%dur)/dur;
+    const px = x+(R()-0.5)*30*s+Math.sin(k*6+i)*6*s, py = y-44*s+k*50*s;
+    c.globalAlpha = Math.min(1,(1-k)*2); c.fillStyle = col; c.beginPath(); c.ellipse(px,py,2.2*s,1.3*s,k*6,0,Math.PI*2); c.fill(); c.globalAlpha = 1; }
+}
+
 /* ---------- Family ---------- */
 const family = [
   { name:"Ayah",  h:34, shirt:"#5B7FB5", pants:"#3B4A66", hair:"#2B211C", x:2.5, y:5.5, face:1, ph:0 },
@@ -500,7 +571,7 @@ function frame(now){
     ell(c,(cx+W*0.5)%(W+200)-100,H*0.22,40,11,"rgba(255,255,255,.65)");
   }
   const [tx0,ty0] = toScreen(0,0), [txR,tyR] = toScreen(N,0), [txB,tyB] = toScreen(N,N), [txL,tyL] = toScreen(0,N);
-  ell(c,txB,tyB+G.thick+G.th*1.2,N*G.tw*0.3,N*G.th*0.12,"rgba(0,0,0,.12)");
+  ell(c,txB,tyB+G.thick+G.th*1.0,N*G.tw*0.22,N*G.th*0.07,"rgba(0,0,0,.10)");
   c.fillStyle = shade("#6E4B33",P.tint); c.beginPath(); c.moveTo(txL,tyL); c.lineTo(txB,tyB); c.lineTo(txB,tyB+G.thick); c.lineTo(txL,tyL+G.thick); c.closePath(); c.fill();
   c.fillStyle = shade("#5A3B28",P.tint); c.beginPath(); c.moveTo(txB,tyB); c.lineTo(txR,tyR); c.lineTo(txR,tyR+G.thick); c.lineTo(txB,tyB+G.thick); c.closePath(); c.fill();
   c.strokeStyle="rgba(0,0,0,.08)"; c.lineWidth=1;
@@ -514,8 +585,20 @@ function frame(now){
     if (selected && selected[0]===x && selected[1]===y && !visiting){ c.strokeStyle="#FFF4C4"; c.lineWidth=2.5; c.stroke(); c.fillStyle="rgba(255,244,196,.25)"; c.fill(); }
   }
   const items = [];
-  STONES.forEach(([x,y]) => { if (x<N && y<N && !plantAt(x,y)) items.push({ k:x+y+0.9, d:() => { const [a,b] = toScreen(x+0.5,y+0.5); ell(c,a-6*s,b,6*s,3*s,shade("#9AA3B5",P.tint)); ell(c,a+6*s,b+3*s,5*s,2.6*s,shade("#8D96A9",P.tint)); } }); });
-  state.plants.forEach(p => items.push({ k:p.x+p.y+1, d:() => { const [a,b] = toScreen(p.x+0.5,p.y+0.5); drawPlant(c,p.type,a,b+2*s,s,now,p.x*131+p.y*17+3,growth(p)); } }));
+  STONES.forEach(([x,y],i) => { if (x<N && y<N && !plantAt(x,y)) items.push({ k:x+y+0.9, d:() => { const [a,b] = toScreen(x+0.5,y+0.5);
+    if (spritesReady){ spr(c,["rock_a","rock_b"][i%2]+(i%2?"_NE":"_NW"),a-5*s,b,G.tw/130*1.5,P.night); spr(c,"rock_b_NW",a+7*s,b+3*s,G.tw/130*1.0,P.night); }
+    else { ell(c,a-6*s,b,6*s,3*s,shade("#9AA3B5",P.tint)); ell(c,a+6*s,b+3*s,5*s,2.6*s,shade("#8D96A9",P.tint)); } } }); });
+  state.plants.forEach(p => items.push({ k:p.x+p.y+1, d:() => { const [a,b] = toScreen(p.x+0.5,p.y+0.5);
+    if (spritesReady) drawPlantSprite(c,p.type,a,b,G.tw/130,now,p.x*131+p.y*17+3,growth(p),P.night); else drawPlant(c,p.type,a,b+2*s,s,now,p.x*131+p.y*17+3,growth(p)); } }));
+  if (spritesReady){
+    for (let x=0;x<N;x++) for (let y=0;y<N;y++){
+      if (plantAt(x,y)) continue;
+      const R = seeded(x*977+y*131+5), roll = R();
+      if (isWater(x,y)){ if (roll<0.4){ const [a,b] = toScreen(x+0.3+R()*0.4,y+0.3+R()*0.4), lk = (R()>0.5?"lily_large":"lily_small")+"_NE"; items.push({ k:x+y+0.2, d:() => spr(c,lk,a,b,G.tw/130*1.6,P.night) }); } continue; }
+      if (roll < 0.45){ const [a,b] = toScreen(x+0.25+R()*0.5,y+0.25+R()*0.5), key = ["grass","grass_large","grass_leafs","flower_yellowA","grass"][Math.floor(R()*5)]+(R()>0.5?"_NE":"_NW");
+        items.push({ k:x+y+0.6, d:() => spr(c,key,a,b,G.tw/130*1.6,P.night,Math.sin(now/1300+x+y)*0.03) }); }
+    }
+  }
   if (visiting) family.forEach(m => items.push({ k:m.x+m.y+0.05, d:() => drawPerson(c,m,s,now) }));
   items.sort((a,b) => a.k-b.k).forEach(i => i.d());
   if (P.night) flies.forEach(f => { const fx = f.fx*N/8 + Math.sin(now/1700*f.s+f.p)*0.6, fy = f.fy*N/8 + Math.cos(now/2100*f.s+f.p)*0.6;
@@ -684,6 +767,7 @@ function hearts(){
 }
 
 buildPlants(); renderPanel(); resize(); requestAnimationFrame(frame);
+loadSprites().then(() => { buildPlants(); renderJournal(); });
 setInterval(renderHeader, 30000);
 </script>
 </body>
