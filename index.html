@@ -333,7 +333,8 @@ function buildFog(night){
   const ids = idCells();
   if (ids){
     const mc = document.createElement("canvas"); mc.width = 1200; mc.height = 930; const mx = mc.getContext("2d"), md = mx.createImageData(1200,930);
-    for (let p=0;p<ids.length;p++){ const ci = ids[p]; if (ci>=0 && exploredSet.has(ci)) md.data[p*4+3] = 255; }
+    const G = (M.groups||[]).map(cells => cells.every(i => exploredSet.has(i)));
+    for (let p=0;p<ids.length;p++){ const ci = ids[p]; if ((ci>=0 && exploredSet.has(ci)) || (ci<=-10 && G[-ci-10])) md.data[p*4+3] = 255; }
     mx.putImageData(md,0,0);
     x.globalCompositeOperation = "destination-out"; x.drawImage(mc, 0, 0, c.width, c.height); x.globalCompositeOperation = "source-over";
   }
@@ -345,7 +346,9 @@ function idCells(){
   try {
     const t = document.createElement("canvas"); t.width = 1200; t.height = 930; const tx = t.getContext("2d"); tx.drawImage(im,0,0);
     const d = tx.getImageData(0,0,1200,930).data; IDS = new Int16Array(1200*930).fill(-1);
-    for (let p=0;p<IDS.length;p++){ if (d[p*4+3] > 200 && Math.abs(d[p*4+2]-200) < 12){ const gx = Math.round(d[p*4]/12)-1, gy = Math.round(d[p*4+1]/12)-1; if (gx>=0&&gy>=0&&gx<N&&gy<N) IDS[p] = gy*N+gx; } }
+    for (let p=0;p<IDS.length;p++){ if (d[p*4+3] < 200) continue; const b = d[p*4+2];
+      if (Math.abs(b-200) < 12){ const gx = Math.round(d[p*4]/12)-1, gy = Math.round(d[p*4+1]/12)-1; if (gx>=0&&gy>=0&&gx<N&&gy<N) IDS[p] = gy*N+gx; }
+      else if (Math.abs(b-120) < 12 && Math.abs(d[p*4+1]-40) < 10){ const gid = Math.round(d[p*4]/8)-1; if (gid>=0) IDS[p] = -10-gid; } }
     return IDS;
   } catch(e){ return null; }
 }
