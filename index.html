@@ -116,6 +116,7 @@ body.visiting .back,body.visiting .visit-cap{display:block}
     <div class="chips">
       <button class="chip test" id="testWins">+5 wins</button>
       <button class="chip test" id="testMile">+milestone</button>
+      <button class="chip test" id="testClear">Clear all mist</button>
       <button class="chip test" id="testReset">Reset</button>
       <button class="chip visit" id="visitBtn">Visit the academy</button>
       <div class="chip" id="timeChip">-</div>
@@ -703,10 +704,17 @@ function resetAll(){ state = fresh(state.settings); exploredSet = new Set(state.
 
 /* ---------- Test mode ---------- */
 if (TEST){
-  ["testWins","testMile","testReset"].forEach(id => $(id).style.display = "inline-block"); $("skipBtn").style.display = "";
+  ["testWins","testMile","testClear","testReset"].forEach(id => $(id).style.display = "inline-block"); $("skipBtn").style.display = "";
   $("testWins").onclick = () => { const s = ["Opened the doc","Wrote 300 words","Read 2 papers","Fixed the figures","Supervisor meeting","Rested without guilt"];
     for (let i=0;i<5;i++) castWin(s[Math.floor(Math.random()*s.length)], TOUCHES[Math.floor(Math.random()*7)].id, true); sparkles(); renderPanel(); setTimeout(afterProgress, 900); };
   $("testMile").onclick = () => { const opts = MILESTONES.filter(m => m.repeat); doMilestone(opts[Math.floor(Math.random()*opts.length)].id); };
+  $("testClear").onclick = () => {
+    const now = performance.now(), cells = [];
+    for (let i=0;i<N*N;i++) if (!exploredSet.has(i)){ exploredSet.add(i); cells.push(i); revealing.push({ i, t: now + (DIST[i]||0)*70 }); }
+    state.explored = [...exploredSet]; fogDirty = true; save(); sparkles(true); renderPanel();
+    hint("All mist cleared (test). Monument messages will pop up one by one.");
+    setTimeout(afterProgress, 2200);
+  };
   let armed=null; const rb=$("testReset");
   rb.onclick = () => { if (!armed){ rb.textContent="Tap again"; armed=setTimeout(()=>{armed=null; rb.textContent="Reset";},3000); return; } clearTimeout(armed); armed=null; rb.textContent="Reset"; resetAll(); };
   $("timeChip").onclick = () => { const ps = [null,{ name:"Daytime", night:false, sky:["#BFD9F2","#EEF3FA"], tint:null },{ name:"Starry night", night:true, sky:["#141A36","#2A2A55"], tint:null },{ name:"Golden hour", night:false, sky:["#F6C9A6","#F3E6EE"], tint:"rgba(255,160,80,.12)" }]; const i = ps.findIndex(p => JSON.stringify(p)===JSON.stringify(forcePeriod)); forcePeriod = ps[(i+1)%ps.length]; renderHeader(); };
