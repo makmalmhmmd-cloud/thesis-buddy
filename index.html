@@ -63,6 +63,12 @@ body.visiting .back,body.visiting .visit-cap{display:block}
 .tc.on{border-color:var(--purple);background:var(--purple-soft)}
 .cast{width:100%;margin-top:12px}
 .err{color:#B4463F;font-size:13px;margin-top:6px;display:none}
+.btn.big{padding:18px 12px;font-size:17px}
+.addmagic{background:var(--purple-soft);color:var(--purple);border-radius:999px;padding:6px 10px;font-size:12px;font-weight:800;flex:none}
+.placebar{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:var(--purple);color:#fff;border-radius:999px;padding:8px 8px 8px 16px;font-size:14px;font-weight:800;display:none;align-items:center;gap:10px;white-space:nowrap;box-shadow:0 4px 18px rgba(40,20,80,.3)}
+.placebar button{background:rgba(255,255,255,.2);color:#fff;border-radius:999px;padding:6px 12px;font-weight:800}
+body.placing .placebar{display:flex}
+body.placing .hint{display:none}
 .journal .row{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:10px;margin-top:8px;background:#FAF7FC}
 .journal .ic{width:32px;height:32px;border-radius:9px;background:#fff;flex:none;display:flex;align-items:center;justify-content:center;font-size:17px}
 .journal .ic img{max-width:26px;max-height:26px}
@@ -114,8 +120,8 @@ body.visiting .back,body.visiting .visit-cap{display:block}
     <div class="logo">&#10022;</div>
     <div class="title"><h1>Doctorate Wizardry</h1><div id="tagline">Every small step clears the mist</div></div>
     <div class="chips">
-      <button class="chip test" id="testWins">+5 wins</button>
-      <button class="chip test" id="testMile">+milestone</button>
+      <button class="chip test" id="testWins">+5 small</button>
+      <button class="chip test" id="testMile">+big</button>
       <button class="chip test" id="testClear">Clear all mist</button>
       <button class="chip test" id="testReset">Reset</button>
       <button class="chip visit" id="visitBtn">Visit the academy</button>
@@ -131,50 +137,26 @@ body.visiting .back,body.visiting .visit-cap{display:block}
       <div class="hint" id="hint">Drag to look around. Tap anything to see what it is.</div>
       <div class="zoom"><button id="zin">+</button><button id="zout">&minus;</button></div>
       <button class="back" id="backBtn">&larr; Back</button>
+      <div class="placebar" id="placebar"><span id="placeText"></span><button id="placeCancel">Cancel</button></div>
       <div class="visit-cap" id="visitCap"></div>
     </div>
     <div class="panel">
       <div class="card daily" id="daily"></div>
       <div class="card">
         <div class="row2">
-          <button class="btn btn-purple" id="focusBtn">Writing sprint</button>
-          <button class="btn btn-gold" id="mileBtn">&#10022; I hit a milestone</button>
+          <button class="btn btn-purple big" id="smallBtn">&#10022; Small win</button>
+          <button class="btn btn-gold big" id="bigBtn">&#10022;&#10022; Big win</button>
         </div>
         <button class="btn-ghost" id="notesBtn">&#9825; Notes from Akmal</button>
       </div>
-      <div class="card">
-        <h2>Cast a win</h2>
-        <div class="muted">No win is too small. Each one clears a little mist and leaves a touch of magic behind.</div>
-        <div class="quick" id="quick"></div>
-        <div class="lbl">1. What did you do?</div>
-        <input class="txt" id="winText" maxlength="120" placeholder="e.g. Fixed one paragraph, emailed my supervisor, rested">
-        <div class="err" id="winErr">Write a few words about your win first</div>
-        <div class="lbl">2. Pick the magic that matches the feeling</div>
-        <div class="touches" id="touches"></div>
-        <button class="btn btn-purple cast" id="castBtn">Cast this win</button>
-      </div>
       <div class="card journal">
-        <div style="display:flex;justify-content:space-between;align-items:baseline"><h2>Spellbook</h2><span class="muted" id="jCount"></span></div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline"><h2>Scrolls</h2><span class="muted" id="jCount"></span></div>
         <div id="journal"></div>
       </div>
     </div>
   </main>
 </div>
 
-<div class="focus" id="focus">
-  <div class="ring">
-    <svg viewBox="0 0 200 200">
-      <circle cx="100" cy="100" r="88" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="8"/>
-      <circle id="ringFg" class="breathe" cx="100" cy="100" r="88" fill="none" stroke="#B9A6E8" stroke-width="8" stroke-linecap="round" stroke-dasharray="553" stroke-dashoffset="0"/>
-    </svg>
-    <div class="time"><span id="timeLeft">25:00</span><small id="focusMsg">One sentence at a time</small></div>
-  </div>
-  <div class="row">
-    <button id="pauseBtn">Pause</button>
-    <button id="stopBtn">End early</button>
-    <button id="skipBtn" style="display:none;background:#D9718F">Finish now (test)</button>
-  </div>
-</div>
 <div class="overlay" id="overlay"><div class="sheet" id="sheet"></div></div>
 <div class="lock" id="lock"><div class="box">
   <div style="font-size:34px">&#10022;</div>
@@ -191,9 +173,10 @@ body.visiting .back,body.visiting .visit-cap{display:block}
 /* ================== SETTINGS ================== */
 const CONFIG = {
   herName: "Aqila", fromName: "Akmal", kidName: "Aisha",
-  focusMinutes: 25, deadline: "2027-06-30", deadlineLabel: "days to go",
+  deadline: "2027-06-30", deadlineLabel: "days to go",
   family: ["Ayah", "Amma", "Aisha"],
-  quickWins: ["Opened the doc", "Wrote messy sentences", "Read 1 paper", "Supervisor feedback", "Guilt-free rest"]
+  quickWins: ["Opened the doc", "Wrote messy sentences", "Read 1 paper", "Supervisor feedback", "Guilt-free rest"],
+  bigWins: ["Finished a chapter draft", "Supervisor approved a chapter", "Submitted a paper", "Presented my work", "Finished my analysis"]
 };
 const TOUCHES = [
   { id:"candle",     tag:"GENTLE STEP",     name:"Floating Candle" },
@@ -296,19 +279,30 @@ function mapToCell(mx,my){
   return [(dx*M.ey[1]-dy*M.ey[0])/det, (M.ex[0]*dy-M.ex[1]*dx)/det];
 }
 const cv = $("cv"), ctx = cv.getContext("2d");
-let W=0, H=0, DPR=1, view = { s:1, x:0, y:0, zoom:1, px:0, py:0 };
+let W=0, H=0, DPR=1, view = { s:0.5, cx:1200, cy:900, tcx:null, tcy:null }, BB = null;
+function exploredBounds(){
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  exploredSet.forEach(i => { const x=cx(i), y=cy(i), h=Math.min(M.height[y][x]||0, 3);
+    [[x,y,0],[x+1,y,0],[x,y+1,0],[x+1,y+1,0],[x+0.5,y+0.5,h+0.3]].forEach(([a,b,z]) => { const [px,py] = mapPt(a,b,z); x0=Math.min(x0,px); y0=Math.min(y0,py); x1=Math.max(x1,px); y1=Math.max(y1,py); }); });
+  const m = U*1.4; return { x0:x0-m, y0:y0-m, x1:x1+m, y1:y1+m*1.4 };
+}
+function minScale(){ const b = BB || exploredBounds(); return Math.max(Math.min(W/(b.x1-b.x0), H/(b.y1-b.y0)), Math.min(W/2300, H/1780)*0.97); }
+const maxScale = () => Math.max(minScale()*1.05, 1.5);
 function resize(){
   const r = cv.getBoundingClientRect(); DPR = Math.min(2, window.devicePixelRatio||1);
   W = r.width; H = r.height; cv.width = Math.round(W*DPR); cv.height = Math.round(H*DPR); layoutView();
 }
 function layoutView(){
-  const fit = Math.min(W/2230, H/1720) * 0.97;
-  view.s = fit * view.zoom;
-  const maxPx = Math.max(0, (2400*view.s - W)/2 + 60), maxPy = Math.max(0, (1860*view.s - H)/2 + 60);
-  view.px = Math.max(-maxPx, Math.min(maxPx, view.px)); view.py = Math.max(-maxPy, Math.min(maxPy, view.py));
-  view.x = W/2 - 1200*view.s + view.px; view.y = H/2 - 860*view.s + view.py;
+  BB = exploredBounds();
+  view.s = Math.max(minScale(), Math.min(maxScale(), view.s));
+  const hw = W/2/view.s, hh = H/2/view.s;
+  const clamp = (v,a,b) => a > b ? (a+b)/2 : Math.max(a, Math.min(b, v));
+  view.cx = clamp(view.cx, BB.x0+hw, BB.x1-hw); view.cy = clamp(view.cy, BB.y0+hh, BB.y1-hh);
 }
-const toScreen = (mx,my) => [view.x + mx*view.s, view.y + my*view.s];
+const toScreen = (mx,my) => [W/2 + (mx-view.cx)*view.s, H/2 + (my-view.cy)*view.s];
+const toMap = (sx,sy) => [(sx-W/2)/view.s + view.cx, (sy-H/2)/view.s + view.cy];
+function panTo(mx,my){ view.tcx = mx; view.tcy = my; }
+function fitExplored(){ BB = exploredBounds(); view.s = minScale(); view.cx = (BB.x0+BB.x1)/2; view.cy = (BB.y0+BB.y1)/2; layoutView(); }
 
 /* ---------- Mist ---------- */
 const puff = document.createElement("canvas"); puff.width = puff.height = 128;
@@ -335,7 +329,25 @@ function buildFog(night){
   cells.forEach(i => cellPuffs(i).forEach(([px,py,r]) => {
     x.globalAlpha = 0.35; x.drawImage(sh,(px-r)*FOGS,(py-r*0.8)*FOGS,r*2*FOGS,r*2*FOGS);
     x.globalAlpha = night ? 0.82 : 0.92; x.drawImage(tc,(px-r)*FOGS,(py-r*1.08)*FOGS,r*2*FOGS,r*2*FOGS); }));
-  x.globalAlpha = 1; return c;
+  x.globalAlpha = 1;
+  const ids = idCells();
+  if (ids){
+    const mc = document.createElement("canvas"); mc.width = 1200; mc.height = 930; const mx = mc.getContext("2d"), md = mx.createImageData(1200,930);
+    for (let p=0;p<ids.length;p++){ const ci = ids[p]; if (ci>=0 && exploredSet.has(ci)) md.data[p*4+3] = 255; }
+    mx.putImageData(md,0,0);
+    x.globalCompositeOperation = "destination-out"; x.drawImage(mc, 0, 0, c.width, c.height); x.globalCompositeOperation = "source-over";
+  }
+  return c;
+}
+let IDS = null;
+function idCells(){
+  if (IDS) return IDS; const im = IMG.id; if (!im) return null;
+  try {
+    const t = document.createElement("canvas"); t.width = 1200; t.height = 930; const tx = t.getContext("2d"); tx.drawImage(im,0,0);
+    const d = tx.getImageData(0,0,1200,930).data; IDS = new Int16Array(1200*930).fill(-1);
+    for (let p=0;p<IDS.length;p++){ if (d[p*4+3] > 200 && Math.abs(d[p*4+2]-200) < 12){ const gx = Math.round(d[p*4]/12)-1, gy = Math.round(d[p*4+1]/12)-1; if (gx>=0&&gy>=0&&gx<N&&gy<N) IDS[p] = gy*N+gx; } }
+    return IDS;
+  } catch(e){ return null; }
 }
 function getFog(night){
   if (fogDirty){ fogLayer = null; fogNight = null; fogDirty = false; }
@@ -369,7 +381,7 @@ function explore(n, includeHall){
     for (let j=0;j<f.length;j++){ r -= w[j]; if (r<=0){ pick = f[j]; break; } }
     exploredSet.add(pick); got.push(pick);
   }
-  state.explored = [...exploredSet]; fogDirty = true;
+  state.explored = [...exploredSet]; fogDirty = true; layoutView();
   const now = performance.now(); got.forEach((i,k) => revealing.push({ i, t: now + k*350 }));
   return got;
 }
@@ -418,14 +430,14 @@ function newTarget(){
 function startVisit(){
   $("visitCap").textContent = `${CONFIG.family[0]}, ${CONFIG.family[1]} and ${CONFIG.family[2]} exploring your academy`;
   document.body.classList.add("visiting");
-  const s = [idx(9,18), idx(10,18), idx(10,19)].find(i => walkable(cx(i),cy(i))) ?? START[0];
-  family.forEach((m,i) => { m.x = cx(s)+0.35+i*0.12; m.y = cy(s)+0.4+i*0.1; m.px = m.x; m.py = m.y; m.face = 1; });
-  walk.path = []; walk.pause = 900; walk.hearts = []; preVisitZoom = view.zoom;
-  setTimeout(() => { resize(); setZoom(2.4); followFamily(1); }, 40);
+  const s0 = [idx(9,18), idx(10,18), idx(10,19)].find(i => walkable(cx(i),cy(i))) ?? START[0];
+  family.forEach((m,i) => { m.x = cx(s0)+0.35+i*0.12; m.y = cy(s0)+0.4+i*0.1; m.px = m.x; m.py = m.y; m.face = 1; });
+  walk.path = []; walk.pause = 900; walk.hearts = []; preVisitScale = view.s;
+  setTimeout(() => { resize(); view.s = Math.max(minScale(), 1.0); const [mx,my] = mapPt(family[0].x,family[0].y); view.cx = mx; view.cy = my; layoutView(); }, 40);
 }
-let preVisitZoom = 1;
-function followFamily(k){ const L = family[0]; if (L.x===undefined) return; const [mx,my] = mapPt(L.x,L.y); const tx = view.px + (W/2 - (view.x + mx*view.s)), ty = view.py + (H*0.58 - (view.y + my*view.s)); view.px += (tx-view.px)*k; view.py += (ty-view.py)*k; layoutView(); }
-function stopVisit(){ document.body.classList.remove("visiting"); setTimeout(() => { resize(); setZoom(preVisitZoom); view.px = 0; view.py = 0; layoutView(); }, 30); }
+let preVisitScale = 0.5;
+function followFamily(){ const L = family[0]; if (L.x===undefined) return; const [mx,my] = mapPt(L.x,L.y); view.tcx = mx; view.tcy = my - 40; }
+function stopVisit(){ document.body.classList.remove("visiting"); view.tcx = null; setTimeout(() => { resize(); view.s = preVisitScale; layoutView(); }, 30); }
 function updateFamily(dt){
   const L = family[0];
   if (walk.pause > 0){ walk.pause -= dt; if (walk.pause<=0 && !walk.path.length) newTarget(); }
@@ -472,7 +484,8 @@ let last = performance.now();
 function frame(now){
   const dt = Math.min(50, now-last); last = now;
   const visiting = document.body.classList.contains("visiting");
-  if (visiting && family[0].x!==undefined){ updateFamily(dt); followFamily(0.04); }
+  if (visiting && family[0].x!==undefined){ updateFamily(dt); followFamily(); }
+  if (view.tcx !== null && view.tcx !== undefined){ view.cx += (view.tcx-view.cx)*0.06; view.cy += (view.tcy-view.cy)*0.06; layoutView(); if (!visiting && Math.hypot(view.tcx-view.cx, view.tcy-view.cy) < 2) view.tcx = null; }
   const c = ctx; c.setTransform(DPR,0,0,DPR,0,0);
   const P = forcePeriod || period(), night = P.night;
   const g = c.createLinearGradient(0,0,0,H); g.addColorStop(0,P.sky[0]); g.addColorStop(1,P.sky[1]); c.fillStyle = g; c.fillRect(0,0,W,H);
@@ -515,10 +528,14 @@ function frame(now){
     walk.hearts = walk.hearts.filter(h => now-h.t < 2200);
     walk.hearts.forEach(h => { const k=(now-h.t)/2200, A=family[2], [mx,my]=mapPt(A.x,A.y), [sx,sy]=toScreen(mx,my); c.globalAlpha=1-k; c.fillStyle="#E8618C"; c.font=`${Math.max(14,U*view.s*0.5)}px sans-serif`; c.textAlign="center"; c.fillText("♥", sx+6, sy-U*view.s*0.6-k*30); c.globalAlpha=1; });
   }
+  if (placing){ const used = usedCells(), pulse = 0.55 + 0.45*Math.sin(now/300);
+    exploredSet.forEach(i => { if (!isFree(i) || used.has(i)) return; const pts = [[0,0],[1,0],[1,1],[0,1]].map(([a,b]) => toScreen(...mapPt(cx(i)+a, cy(i)+b)));
+      c.beginPath(); pts.forEach((p,k) => k ? c.lineTo(p[0],p[1]) : c.moveTo(p[0],p[1])); c.closePath();
+      c.fillStyle = `rgba(255,224,140,${0.18+0.17*pulse})`; c.fill(); c.strokeStyle = `rgba(255,236,170,${0.6+0.4*pulse})`; c.lineWidth = 2; c.stroke(); }); }
   // labels on discovered monuments
   if (!visiting) MONUMENTS.forEach(m => { if (!state.seenMonuments.includes(m.id) || !SECRET) return;
     const [mx,my] = mapPt(m.at[0],m.at[1],m.at[2]), [sx,sy] = toScreen(mx,my); const title = SECRET.monuments[m.id]?.title || m.id;
-    c.font = `800 ${view.zoom>1.2?13:11.5}px Nunito, sans-serif`; const tw = c.measureText(title).width + 22;
+    c.font = `800 ${view.s>0.9?13:11.5}px Nunito, sans-serif`; const tw = c.measureText(title).width + 22;
     c.fillStyle = "rgba(255,253,251,.92)"; c.beginPath(); if (c.roundRect) c.roundRect(sx-tw/2, sy-24, tw, 20, 10); else c.rect(sx-tw/2, sy-24, tw, 20); c.fill();
     c.fillStyle = "#5B4A8B"; c.textAlign = "center"; c.fillText("✦ " + title, sx, sy-10); });
   if (P.tint){ c.fillStyle = P.tint; c.fillRect(0,0,W,H); }
@@ -527,95 +544,98 @@ function frame(now){
 
 /* ---------- Pan / zoom / tap ---------- */
 let ptrs = new Map(), drag = null, pinch = null, moved = false;
-cv.addEventListener("pointerdown", e => { cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId,[e.clientX,e.clientY]); moved = false;
-  if (ptrs.size===1) drag = { x:e.clientX, y:e.clientY, px:view.px, py:view.py };
-  if (ptrs.size===2){ const [a,b] = [...ptrs.values()]; pinch = { d:Math.hypot(a[0]-b[0],a[1]-b[1]), z:view.zoom }; drag = null; } });
+cv.addEventListener("pointerdown", e => { cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId,[e.clientX,e.clientY]); moved = false; view.tcx = null;
+  if (ptrs.size===1) drag = { x:e.clientX, y:e.clientY, cx:view.cx, cy:view.cy };
+  if (ptrs.size===2){ const [a,b] = [...ptrs.values()]; pinch = { d:Math.hypot(a[0]-b[0],a[1]-b[1]), s:view.s }; drag = null; } });
 cv.addEventListener("pointermove", e => { if (!ptrs.has(e.pointerId)) return; ptrs.set(e.pointerId,[e.clientX,e.clientY]);
-  if (pinch && ptrs.size===2){ const [a,b] = [...ptrs.values()]; setZoom(pinch.z * Math.hypot(a[0]-b[0],a[1]-b[1]) / pinch.d); moved = true; }
-  else if (drag){ const dx = e.clientX-drag.x, dy = e.clientY-drag.y; if (Math.hypot(dx,dy)>6) moved = true; view.px = drag.px+dx; view.py = drag.py+dy; layoutView(); } });
+  if (pinch && ptrs.size===2){ const [a,b] = [...ptrs.values()]; view.s = pinch.s * Math.hypot(a[0]-b[0],a[1]-b[1]) / pinch.d; layoutView(); moved = true; }
+  else if (drag){ const dx = e.clientX-drag.x, dy = e.clientY-drag.y; if (Math.hypot(dx,dy)>6) moved = true; view.cx = drag.cx - dx/view.s; view.cy = drag.cy - dy/view.s; layoutView(); } });
 const endPtr = e => { const wasTap = ptrs.size===1 && !moved; ptrs.delete(e.pointerId); if (ptrs.size<2) pinch = null; if (!ptrs.size) drag = null; if (wasTap && e.type==="pointerup") tap(e); };
 cv.addEventListener("pointerup", endPtr); cv.addEventListener("pointercancel", endPtr);
-function setZoom(z){ const old = view.zoom; view.zoom = Math.max(1, Math.min(3, z)); view.px *= view.zoom/old; view.py *= view.zoom/old; layoutView(); }
-$("zin").onclick = () => setZoom(view.zoom*1.35); $("zout").onclick = () => setZoom(view.zoom/1.35);
+$("zin").onclick = () => { view.s *= 1.35; layoutView(); }; $("zout").onclick = () => { view.s /= 1.35; layoutView(); };
 window.addEventListener("resize", resize);
+const DEFAULT_HINT = "Drag to look around. Tap anything to see what it is.";
 function tap(e){
   if (document.body.classList.contains("visiting")) return;
   const r = cv.getBoundingClientRect(), sx = e.clientX-r.left, sy = e.clientY-r.top;
-  // monument labels first
-  for (const m of MONUMENTS){ if (!state.seenMonuments.includes(m.id)) continue; const [mx,my] = mapPt(m.at[0],m.at[1],m.at[2]), [lx,ly] = toScreen(mx,my); if (Math.abs(sx-lx)<70 && sy>ly-30 && sy<ly+4){ showMonument(m.id,false); return; } }
-  // touches
+  const [mx,my] = toMap(sx,sy), [gx,gy] = mapToCell(mx,my), i = (gx>=0&&gy>=0&&gx<N&&gy<N) ? idx(Math.floor(gx),Math.floor(gy)) : -1;
+  if (placing){ if (i>=0 && placeable(i)) placeTouch(i); else hint("Pick one of the glowing spots."); return; }
+  for (const m of MONUMENTS){ if (!state.seenMonuments.includes(m.id)) continue; const [ax,ay] = mapPt(m.at[0],m.at[1],m.at[2]), [lx,ly] = toScreen(ax,ay); if (Math.abs(sx-lx)<75 && sy>ly-30 && sy<ly+4){ showMonument(m.id,false); return; } }
   let best = null, bd = 1e9;
-  state.touches.forEach(t => { const [mx,my] = mapPt(cx(t.cell)+0.5+t.ox, cy(t.cell)+0.5+t.oy), [tx,ty] = toScreen(mx,my); const d = Math.hypot(sx-tx, sy-(ty-12*view.s*2)); if (d<bd){ bd=d; best=t; } });
-  if (best && bd < Math.max(26, 40*view.s*2)){ const w = state.wins[best.win]; if (w) hint(`${touchName(best.type)}: ${w.text} (${fmtDate(w.date)})`); return; }
-  const [gx,gy] = mapToCell((sx-view.x)/view.s, (sy-view.y)/view.s);
-  if (gx<0||gy<0||gx>=N||gy>=N){ hint("Drag to look around. Tap anything to see what it is."); return; }
-  const i = idx(Math.floor(gx),Math.floor(gy));
+  state.touches.forEach(t => { const [tx0,ty0] = mapPt(cx(t.cell)+0.5+t.ox, cy(t.cell)+0.5+t.oy), [tx,ty] = toScreen(tx0,ty0); const d = Math.hypot(sx-tx, sy-(ty-14*view.s)); if (d<bd){ bd=d; best=t; } });
+  if (best && bd < Math.max(24, 34*view.s)){ const w = state.wins[best.win]; if (w) hint(`${touchName(best.type)}: ${w.text} (${fmtDate(w.date)})`); return; }
+  if (i<0){ hint(DEFAULT_HINT); return; }
   if (!exploredSet.has(i)) hint(inRect(i,HALL) ? "The Great Hall stays hidden until submission day." : "Unexplored. Every win pushes the mist back.");
   else { const m = MONUMENTS.find(m => inRect(i,m.cells) && state.seenMonuments.includes(m.id)); hint(m && SECRET ? `${SECRET.monuments[m.id].title}. Tap its name to read the message again.` : "Explored."); }
 }
-let hintT; function hint(t){ $("hint").textContent = t; clearTimeout(hintT); hintT = setTimeout(() => $("hint").textContent = "Drag to look around. Tap anything to see what it is.", 6000); }
+let hintT; function hint(t){ $("hint").textContent = t; clearTimeout(hintT); if (!placing) hintT = setTimeout(() => $("hint").textContent = DEFAULT_HINT, 6000); }
 
-/* ---------- Panel ---------- */
-let chosen = "candle";
+/* ---------- Wins & scrolls ---------- */
 const touchName = id => (TOUCHES.find(t => t.id===id)||{}).name || id;
 const fmtDate = d => new Date(d+"T00:00:00").toLocaleDateString(undefined,{day:"numeric",month:"short"});
 const esc = t => String(t).replace(/[&<>"]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
-function buildTouches(){
-  $("touches").innerHTML = TOUCHES.map(t => `<button class="tc${t.id===chosen?" on":""}" data-id="${t.id}"><span class="ic"><img src="wiz/t_${t.id}.png" alt=""></span><span><small>${t.tag}</small><b>${t.name}</b></span></button>`).join("");
-  document.querySelectorAll(".tc").forEach(b => b.onclick = () => { chosen = b.dataset.id; buildTouches(); });
-}
-$("quick").innerHTML = CONFIG.quickWins.map(q => `<button>+ ${q}</button>`).join("");
-document.querySelectorAll("#quick button").forEach(b => b.onclick = () => { $("winText").value = b.textContent.replace(/^\+ /,""); $("winErr").style.display="none"; });
-$("winText").addEventListener("input", () => $("winErr").style.display="none");
-
-function castWin(text, type, silent){
-  const n = Math.random() < 0.55 ? 1 : 2;
-  const cells = explore(n, false);
-  const cell = touchSpot(cells), R = Math.random;
-  state.wins.push({ text, type, date: ymd(new Date()), cells });
-  state.touches.push({ cell, type, win: state.wins.length-1, ox:(R()-0.5)*0.4, oy:(R()-0.5)*0.4, flip: R()<0.5, seed: Math.floor(R()*1000) });
-  save();
-  if (!silent) focusOn(cells.length ? cells[0] : cell);
-  return cells;
-}
-$("castBtn").onclick = () => {
-  const text = $("winText").value.trim();
-  if (!text){ $("winErr").style.display = "block"; $("winText").focus(); return; }
-  const cells = castWin(text, chosen);
-  $("winText").value = "";
-  sparkles(); renderPanel();
-  const remaining = frontier(false).length;
-  hint(cells.length ? `${touchName(chosen)} cast. ${cells.length===1?"A patch":"Two patches"} of mist cleared.` : remaining ? "" : "Only the Great Hall is left. It opens on submission day.");
-  setTimeout(() => afterProgress(), 900);
-};
-function focusOn(i){
-  if (view.zoom <= 1.05) return;
-  const [mx,my] = mapPt(cx(i)+0.5, cy(i)+0.5); view.px += (W/2 - (view.x + mx*view.s)); view.py += (H/2 - (view.y + my*view.s)); layoutView();
-}
-
-/* ---------- Milestones ---------- */
-$("mileBtn").onclick = () => {
-  const done = id => state.milestones.filter(m => m.id===id).length;
-  openSheet(`<h2>Which milestone?</h2><div class="muted" style="margin-bottom:12px">Milestones clear a big patch of mist at once.</div><div class="mlist">${MILESTONES.map(m => `<button data-id="${m.id}" ${!m.repeat && done(m.id) ? "disabled" : ""}>${m.final?"&#10022; ":""}${m.name}<em>${m.final ? "Opens the Great Hall" : done(m.id) ? `Done ${done(m.id)}x so far` : "Clears 4 to 5 patches of mist"}</em></button>`).join("")}</div><button class="close" onclick="closeSheet()">Not yet</button>`);
-  document.querySelectorAll(".mlist button").forEach(b => b.onclick = () => { closeSheet(); doMilestone(b.dataset.id); });
-};
-function doMilestone(id, silent){
-  const def = MILESTONES.find(m => m.id===id);
+function unfog(size, final){
   let cells;
-  if (def.final){ cells = []; for (let i=0;i<N*N;i++) if (!exploredSet.has(i)){ exploredSet.add(i); cells.push(i); } state.explored = [...exploredSet]; fogDirty = true; const now = performance.now(); cells.forEach((i,k) => revealing.push({ i, t: now + (DIST[i]||0)*90 })); }
-  else cells = explore(4 + (Math.random()<0.5?1:0), false);
-  state.milestones.push({ id, date: ymd(new Date()), cells });
-  const cell = touchSpot(cells);
-  state.wins.push({ text: def.name, type:"candelabra", date: ymd(new Date()), cells, milestone:true });
-  state.touches.push({ cell, type:"candelabra", win: state.wins.length-1, ox:0, oy:0, flip:false, seed: 7 });
-  save(); if (!silent){ sparkles(true); renderPanel(); hint(`Milestone! ${cells.length} patches of mist cleared.`); setTimeout(() => afterProgress(), 1200); }
+  if (final){ cells = []; const now = performance.now(); for (let i=0;i<N*N;i++) if (!exploredSet.has(i)){ exploredSet.add(i); cells.push(i); revealing.push({ i, t: now + (DIST[i]||0)*80 }); } state.explored = [...exploredSet]; fogDirty = true; }
+  else cells = explore(size==="big" ? 4 + (Math.random()<0.5?1:0) : (Math.random()<0.55?1:2), false);
+  const w = { text:"", size, date: ymd(new Date()), cells, touch:null, final: !!final };
+  state.wins.push(w); save();
+  if (cells.length){ const pts = cells.map(i => mapPt(cx(i)+0.5, cy(i)+0.5)); panTo(pts.reduce((a,p)=>a+p[0],0)/pts.length, pts.reduce((a,p)=>a+p[1],0)/pts.length); }
+  layoutView(); sparkles(size==="big"); renderPanel();
+  return state.wins.length-1;
 }
+function winSheet(wi, isNew){
+  const w = state.wins[wi], n = w.cells.length;
+  let pick = null;
+  openSheet(`<div class="muted">${isNew ? (w.final ? "&#10022; The last of the mist is gone" : `&#10022; ${n ? (n===1 ? "A patch" : n+" patches") + " of mist cleared" : "The mist has nowhere left to go"}`) : fmtDate(w.date)}</div>
+    <h2>${w.size==="big" ? "What was the big win?" : "What was the win?"}</h2>
+    <div class="quick" id="sQuick">${(w.size==="big" ? CONFIG.bigWins : CONFIG.quickWins).map(q => `<button>${esc(q)}</button>`).join("")}</div>
+    <input class="txt" id="sText" maxlength="140" placeholder="Write it on your scroll" value="${esc(w.text)}">
+    <div class="lbl">Add a touch of magic to the map <span class="muted" style="font-weight:600">(optional)</span></div>
+    <div class="touches" id="sTouches">${TOUCHES.map(t => `<button class="tc" data-id="${t.id}"><span class="ic"><img src="wiz/t_${t.id}.png" alt=""></span><span><small>${t.tag}</small><b>${t.name}</b></span></button>`).join("")}</div>
+    <button class="btn btn-purple" style="width:100%;margin-top:14px" id="sSave">Save scroll</button>`);
+  document.querySelectorAll("#sQuick button").forEach(b => b.onclick = () => $("sText").value = b.textContent);
+  document.querySelectorAll("#sTouches .tc").forEach(b => b.onclick = () => { pick = pick===b.dataset.id ? null : b.dataset.id; document.querySelectorAll("#sTouches .tc").forEach(x => x.classList.toggle("on", x.dataset.id===pick)); $("sSave").textContent = pick ? `Save and place ${touchName(pick)}` : "Save scroll"; });
+  $("sSave").onclick = () => {
+    w.text = $("sText").value.trim() || (w.size==="big" ? "A big win" : "A small win"); save(); closeSheet(); renderPanel();
+    if (pick) startPlacing(wi, pick, isNew); else if (isNew) setTimeout(afterProgress, 300);
+  };
+}
+$("smallBtn").onclick = () => { if (!frontier(false).length){ hint("Only the Great Hall is left. It opens on submission day."); } const wi = unfog("small"); setTimeout(() => winSheet(wi, true), 1500); };
+$("bigBtn").onclick = () => {
+  openSheet(`<h2>A big win!</h2><div class="muted" style="margin-bottom:12px">Big wins clear a large patch of mist.</div>
+    <button class="btn btn-purple" style="width:100%" id="bGo">&#10022;&#10022; Clear the mist</button>
+    ${exploredSet.size < N*N ? `<button class="btn btn-gold" style="width:100%;margin-top:10px" id="bFinal">&#10022; I submitted my thesis</button><div class="muted" style="margin-top:6px;text-align:center">Only for the real thing. It opens the Great Hall.</div>` : ""}
+    <button class="close" onclick="closeSheet()">Not yet</button>`);
+  $("bGo").onclick = () => { closeSheet(); const wi = unfog("big"); setTimeout(() => winSheet(wi, true), 1800); };
+  if ($("bFinal")){ let armed = false; $("bFinal").onclick = () => { if (!armed){ armed = true; $("bFinal").textContent = "Tap again to open the Great Hall"; return; } closeSheet(); const wi = unfog("big", true); state.wins[wi].text = "Submitted my thesis"; save(); setTimeout(() => winSheet(wi, true), 3200); }; }
+};
+
+/* ---------- Placing touches ---------- */
+let placing = null;
+const usedCells = () => new Set(state.touches.map(t => t.cell));
+const placeable = i => exploredSet.has(i) && isFree(i) && !usedCells().has(i);
+function startPlacing(wi, type, thenProgress){
+  if (![...exploredSet].some(placeable)){ hint("No free spots right now. Clear more mist and try again from your scrolls."); if (thenProgress) setTimeout(afterProgress, 300); return; }
+  placing = { wi, type, thenProgress }; document.body.classList.add("placing");
+  $("placeText").textContent = `Tap a glowing spot to place your ${touchName(type)}`;
+  if (document.body.classList.contains("visiting")) stopVisit();
+}
+function placeTouch(i){
+  const { wi, type, thenProgress } = placing, R = Math.random;
+  const w = state.wins[wi]; if (w.touch !== null && w.touch !== undefined) state.touches = state.touches.filter(t => t.win !== wi);
+  state.touches.push({ cell:i, type, win:wi, ox:(R()-0.5)*0.25, oy:(R()-0.5)*0.25, flip:R()<0.5, seed:Math.floor(R()*1000) });
+  w.touch = type; save(); endPlacing(); renderPanel(); sparkles(); hint(`${touchName(type)} placed.`);
+  if (thenProgress) setTimeout(afterProgress, 500);
+}
+function endPlacing(){ const p = placing; placing = null; document.body.classList.remove("placing"); return p; }
+$("placeCancel").onclick = () => { const p = endPlacing(); hint(DEFAULT_HINT); if (p && p.thenProgress) setTimeout(afterProgress, 300); };
 
 /* ---------- Notes & monuments ---------- */
 const nid = n => `${n.kind}:${n.at}`;
-const countFor = k => k==="wins" ? state.wins.filter(w => !w.milestone).length : k==="sprints" ? state.sprints : state.milestones.length;
+const countFor = k => k==="wins" ? state.wins.length : state.wins.filter(w => w.size==="big").length;
 function newNotes(){ if (!SECRET) return []; const f = SECRET.notes.filter(n => !state.seenNotes.includes(nid(n)) && countFor(n.kind) >= n.at); f.forEach(n => state.seenNotes.push(nid(n))); save(); return f; }
-const whenText = n => n.kind==="wins" ? `After ${n.at} win${n.at===1?"":"s"}` : n.kind==="sprints" ? `After ${n.at} sprint${n.at===1?"":"s"}` : `After ${n.at} milestone${n.at===1?"":"s"}`;
+const whenText = n => n.kind==="wins" ? `After ${n.at} win${n.at===1?"":"s"}` : `After ${n.at} big win${n.at===1?"":"s"}`;
 function afterProgress(){
   const queue = [];
   monumentsNewlyComplete().forEach(id => queue.push(() => showMonument(id, true, next)));
@@ -625,7 +645,7 @@ function afterProgress(){
 }
 function showMonument(id, isNew, cb){
   if (!SECRET) return; const m = SECRET.monuments[id]; if (!m) return;
-  if (isNew) sparkles(true);
+  if (isNew){ sparkles(true); const mm = MONUMENTS.find(x => x.id===id); const [ax,ay] = mapPt(mm.at[0],mm.at[1],mm.at[2]*0.5); panTo(ax,ay); }
   openSheet(`<div class="muted">${isNew ? "&#10022; You discovered" : "&#10022;"}</div><h2>${esc(m.title)}</h2>
     <div class="note-card">${esc(m.akmal)}<div class="from">Love, ${CONFIG.fromName}</div></div>
     ${m.aisha ? `<div class="note-card aisha">${esc(m.aisha)}<div class="from">From ${CONFIG.kidName}</div></div>` : ""}
@@ -645,7 +665,7 @@ $("notesBtn").onclick = () => {
   openSheet(`<h2>Notes from ${CONFIG.fromName}</h2>
     <div class="nl">${mons.map(m => `<div class="item"><div class="when">&#10022; ${esc(SECRET.monuments[m.id].title)}</div><div class="t">${esc(SECRET.monuments[m.id].akmal)}</div></div>`).join("")}
     ${open.map(n => `<div class="item"><div class="when">${whenText(n)}</div><div class="t">${esc(n.text)}</div></div>`).join("")}</div>
-    ${locked ? `<p class="muted">&#9825; ${locked} more notes and ${MONUMENTS.length - mons.length} places still hidden in the mist</p>` : ""}
+    ${locked || mons.length < MONUMENTS.length ? `<p class="muted">&#9825; More notes and ${MONUMENTS.length - mons.length} places still hidden in the mist</p>` : ""}
     <button class="close" onclick="closeSheet()">Close</button>`);
 };
 function openSheet(h){ $("sheet").innerHTML = h; $("overlay").classList.add("show"); }
@@ -655,9 +675,14 @@ $("overlay").addEventListener("click", e => { if (e.target.id==="overlay") close
 /* ---------- Render panel ---------- */
 function renderJournal(){
   const list = state.wins.map((w,i) => ({...w, i})).reverse();
-  $("jCount").textContent = `${list.length} ${list.length===1?"spell":"spells"}`;
-  $("journal").innerHTML = list.length ? list.slice(0,50).map(w => `<div class="row"><span class="ic">${w.milestone ? "&#10022;" : `<img src="wiz/t_${w.type}.png" alt="">`}</span><div><b>${esc(w.text)}</b><span>${w.milestone ? "Milestone" : touchName(w.type)} · ${fmtDate(w.date)} · ${w.cells.length} cleared</span></div></div>`).join("")
-    : `<p class="muted" style="margin-top:10px">Your first win will show up here.</p>`;
+  $("jCount").textContent = `${list.length} ${list.length===1?"scroll":"scrolls"}`;
+  $("journal").innerHTML = list.length ? list.slice(0,80).map(w => `<div class="row"><span class="ic">${w.touch ? `<img src="wiz/t_${w.touch}.png" alt="">` : "&#128220;"}</span><div style="flex:1;min-width:0"><b>${esc(w.text || (w.size==="big"?"A big win":"A small win"))}</b><span>${w.size==="big" ? "&#10022;&#10022; Big win" : "&#10022; Small win"} · ${fmtDate(w.date)}${w.touch ? " · " + touchName(w.touch) : ""}</span></div>${w.touch ? "" : `<button class="addmagic" data-i="${w.i}">+ Magic</button>`}</div>`).join("")
+    : `<p class="muted" style="margin-top:10px">Your scrolls will collect here. Tap a win button to write your first one.</p>`;
+  document.querySelectorAll(".addmagic").forEach(b => b.onclick = () => pickMagic(+b.dataset.i));
+}
+function pickMagic(wi){
+  openSheet(`<h2>Add a touch of magic</h2><div class="muted" style="margin-bottom:10px">${esc(state.wins[wi].text)}</div><div class="touches">${TOUCHES.map(t => `<button class="tc" data-id="${t.id}"><span class="ic"><img src="wiz/t_${t.id}.png" alt=""></span><span><small>${t.tag}</small><b>${t.name}</b></span></button>`).join("")}</div><button class="close" onclick="closeSheet()">Cancel</button>`);
+  document.querySelectorAll(".sheet .tc").forEach(b => b.onclick = () => { closeSheet(); startPlacing(wi, b.dataset.id, false); });
 }
 function renderHeader(){
   const c = cfg(), P = forcePeriod || period();
@@ -668,50 +693,32 @@ function renderHeader(){
 }
 function renderPanel(){ renderHeader(); renderJournal(); }
 
-/* ---------- Writing sprint ---------- */
-let timer=null, endAt=0, remaining=0, paused=false, wakeLock=null, total=0;
-const msgs = ["One sentence at a time","You're doing great","Just keep the words coming","Almost there","Breathe, then write"];
-const fmt = ms => { const t = Math.max(0,Math.ceil(ms/1000)); return `${String(Math.floor(t/60)).padStart(2,"0")}:${String(t%60).padStart(2,"0")}`; };
-async function keepAwake(on){ try { if (on && "wakeLock" in navigator) wakeLock = await navigator.wakeLock.request("screen"); else if (!on && wakeLock){ await wakeLock.release(); wakeLock=null; } } catch(e){} }
-$("focusBtn").onclick = () => { total = cfg().focusMinutes*60000; endAt = Date.now()+total; paused=false; $("pauseBtn").textContent="Pause"; $("focus").classList.add("show"); keepAwake(true); tick(); timer = setInterval(tick,500); };
-function tick(){ const left = paused ? remaining : endAt-Date.now(); $("timeLeft").textContent = fmt(left); $("ringFg").setAttribute("stroke-dashoffset", String(553*(1-left/total))); $("focusMsg").textContent = msgs[Math.min(msgs.length-1, Math.floor((1-left/total)*msgs.length))]; if (left<=0 && !paused) finishSprint(true); }
-function finishSprint(done){
-  clearInterval(timer); timer=null; $("focus").classList.remove("show"); keepAwake(false); if (!done) return;
-  state.sprints++; save(); $("winText").value = `Writing sprint (${cfg().focusMinutes} min)`; chosen = "lantern"; buildTouches();
-  hint("Sprint done! Cast it as a win."); document.querySelector(".panel").scrollTo({ top: 260, behavior:"smooth" });
-  const f = newNotes(); if (f.length) showNote(f[0], () => closeSheet());
-}
-$("pauseBtn").onclick = () => { if (!paused){ remaining = endAt-Date.now(); paused=true; $("pauseBtn").textContent="Resume"; } else { endAt = Date.now()+remaining; paused=false; $("pauseBtn").textContent="Pause"; } };
-$("stopBtn").onclick = () => finishSprint(false); $("skipBtn").onclick = () => finishSprint(true);
-document.addEventListener("visibilitychange", () => { if (!document.hidden && timer) keepAwake(true); });
-
 /* ---------- Visit / settings ---------- */
 $("visitBtn").onclick = startVisit; $("backBtn").onclick = stopVisit;
 $("gearBtn").onclick = () => {
   const c = cfg();
   openSheet(`<h2>Settings</h2><div class="form">
-    <label>Sprint length (minutes)</label><input class="txt" id="sMin" type="number" min="1" max="90" value="${c.focusMinutes}">
     <label>Countdown date</label><input class="txt" id="sDate" type="date" value="${c.deadline}">
     <label>Countdown label</label><input class="txt" id="sLabel" value="${esc(c.deadlineLabel)}">
     <button class="btn btn-purple" style="margin-top:16px" id="sSave">Save</button>
     <button class="danger" id="sLock">Lock the academy (forget the password on this device)</button>
     <button class="danger" id="sReset">Reset the whole academy</button></div>`);
-  $("sSave").onclick = () => { state.settings = { focusMinutes:Math.max(1,parseInt($("sMin").value)||25), deadline:$("sDate").value, deadlineLabel:$("sLabel").value.trim()||CONFIG.deadlineLabel }; save(); renderPanel(); closeSheet(); };
+  $("sSave").onclick = () => { state.settings = { deadline:$("sDate").value, deadlineLabel:$("sLabel").value.trim()||CONFIG.deadlineLabel }; save(); renderPanel(); closeSheet(); };
   $("sLock").onclick = () => { try { localStorage.removeItem("wizardry.pw"); } catch(e){} location.reload(); };
   let armed=false; $("sReset").onclick = () => { if (!armed){ armed=true; $("sReset").textContent="Tap again to really reset"; return; } resetAll(); closeSheet(); };
 };
-function resetAll(){ state = fresh(state.settings); exploredSet = new Set(state.explored); fogDirty = true; revealing = []; save(); renderPanel(); }
+function resetAll(){ state = fresh(state.settings); exploredSet = new Set(state.explored); fogDirty = true; revealing = []; save(); renderPanel(); fitExplored(); }
 
 /* ---------- Test mode ---------- */
 if (TEST){
-  ["testWins","testMile","testClear","testReset"].forEach(id => $(id).style.display = "inline-block"); $("skipBtn").style.display = "";
-  $("testWins").onclick = () => { const s = ["Opened the doc","Wrote 300 words","Read 2 papers","Fixed the figures","Supervisor meeting","Rested without guilt"];
-    for (let i=0;i<5;i++) castWin(s[Math.floor(Math.random()*s.length)], TOUCHES[Math.floor(Math.random()*7)].id, true); sparkles(); renderPanel(); setTimeout(afterProgress, 900); };
-  $("testMile").onclick = () => { const opts = MILESTONES.filter(m => m.repeat); doMilestone(opts[Math.floor(Math.random()*opts.length)].id); };
+  ["testWins","testMile","testClear","testReset"].forEach(id => $(id).style.display = "inline-block");
+  $("testWins").onclick = () => { const t = ["Opened the doc","Wrote 300 words","Read 2 papers","Fixed the figures","Supervisor meeting","Rested without guilt"];
+    for (let k=0;k<5;k++){ const wi = unfog("small"); state.wins[wi].text = t[Math.floor(Math.random()*t.length)]; } save(); renderPanel(); setTimeout(afterProgress, 1500); };
+  $("testMile").onclick = () => { const wi = unfog("big"); state.wins[wi].text = "Finished a chapter draft (test)"; save(); renderPanel(); setTimeout(afterProgress, 1800); };
   $("testClear").onclick = () => {
     const now = performance.now(), cells = [];
     for (let i=0;i<N*N;i++) if (!exploredSet.has(i)){ exploredSet.add(i); cells.push(i); revealing.push({ i, t: now + (DIST[i]||0)*70 }); }
-    state.explored = [...exploredSet]; fogDirty = true; save(); sparkles(true); renderPanel();
+    state.explored = [...exploredSet]; fogDirty = true; save(); sparkles(true); renderPanel(); layoutView();
     hint("All mist cleared (test). Monument messages will pop up one by one.");
     setTimeout(afterProgress, 2200);
   };
@@ -727,8 +734,8 @@ const hearts = () => floaters("heart","♥",12);
 const sparkles = big => floaters("spark","✦",big?22:10);
 
 /* ---------- Boot ---------- */
-buildTouches(); renderPanel(); resize();
-Promise.all([loadImg("day","wiz/map_day.webp"), loadImg("night","wiz/map_night.webp"), ...TOUCHES.map(t => loadImg(t.id, `wiz/t_${t.id}.png`))]).then(() => {});
+renderPanel(); resize(); fitExplored();
+Promise.all([loadImg("id","wiz/idpass.png").then(() => { fogDirty = true; }), loadImg("day","wiz/map_day.webp"), loadImg("night","wiz/map_night.webp"), ...TOUCHES.map(t => loadImg(t.id, `wiz/t_${t.id}.png`))]).then(() => {});
 requestAnimationFrame(frame);
 setInterval(renderHeader, 30000);
 tryStored();
