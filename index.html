@@ -152,6 +152,10 @@ body.placing .hint{display:none}
 .scroll h3::before{content:"\2726  ";color:#A8842F;font-style:normal}
 .scroll p{margin:0}
 .scroll .letter p{margin:0 0 14px}
+.congrats{text-align:center;padding:8px 0 4px}
+.congrats .big{font-family:var(--fell);font-size:40px;line-height:1.02;color:#7A1E33;margin:0 0 4px;letter-spacing:.5px}
+.congrats .who{font-family:var(--fell);font-style:italic;font-size:24px;color:#3B2F5C;margin:0 0 16px}
+@media (min-width:600px){.congrats .big{font-size:58px}}
 .seal-wrap{text-align:center;padding:30px 0 10px}
 .seal{width:96px;height:96px;margin:0 auto 18px;border-radius:50%;background:radial-gradient(circle at 38% 35%,#C4475E,#8E2338 60%,#5E1424);box-shadow:0 4px 12px rgba(60,10,20,.45),inset 0 0 0 6px rgba(0,0,0,.12);display:flex;align-items:center;justify-content:center;color:#F3D9A0;font-size:38px}
 .seal.break{animation:sealBreak .7s ease-in forwards}
@@ -443,12 +447,19 @@ function showLetter(sealed, cb){
   const X = SECRET.extras || {}, P = $("letterPaper"), el = $("letter");
   const done = () => { el.classList.remove("show"); cb ? cb() : null; };
   const open = () => {
-    P.innerHTML = `${X.letterphoto ? `<div class="portrait"><div class="ph" id="letPh" role="img" aria-label="A photo from ${CONFIG.fromName}"></div></div>` : ""}
-      <h2>${esc(L.title)}</h2><div class="letter">${L.body.split(/\n\s*\n/).map(t => `<p>${esc(t.trim())}</p>`).join("")}</div>
+    P.innerHTML = `<h2>${esc(L.title)}</h2><div class="letter">${L.body.split(/\n\s*\n/).map(t => `<p>${esc(t.trim())}</p>`).join("")}</div>
       <p class="sign">Love, ${esc(L.sign || CONFIG.fromName)}</p>
-      <button class="btn btn-gold" id="letGo">${cb ? "Continue" : "Close the letter"}</button>`;
-    P.scrollTop = 0; $("letGo").onclick = done;
-    if ($("letPh")) audioUrl(X.letterphoto).then(u => { const ph = $("letPh"); if (ph){ ph.style.backgroundImage = `url(${u})`; ph.classList.add("in"); } }).catch(() => {});
+      ${X.letterphoto ? `<button class="btn btn-gold" id="letGo">&#10022; Open your surprise</button>` : `<button class="btn btn-gold" id="letGo">${cb ? "Continue" : "Close the letter"}</button>`}`;
+    P.scrollTop = 0; $("letGo").onclick = X.letterphoto ? photo : done;
+    if (X.letterphoto) audioUrl(X.letterphoto).catch(() => {});
+  };
+  const photo = () => {
+    P.innerHTML = `<div class="congrats"><div class="big">Congratulations!</div><div class="who">Dr. ${esc(CONFIG.herName)}</div></div>
+      <div class="portrait" style="transform:none"><div class="ph" id="letPh" role="img" aria-label="${esc(CONFIG.herName)} in her graduation robe with ${CONFIG.kidName} and ${CONFIG.fromName}"></div></div>
+      <p class="sign" style="text-align:center">Love, ${esc(L.sign || CONFIG.fromName)} and ${CONFIG.kidName}</p>
+      <button class="btn btn-gold" id="letGo">${cb ? "Continue" : "Close"}</button>`;
+    P.scrollTop = 0; sparkles(true); hearts(); $("letGo").onclick = done;
+    audioUrl(X.letterphoto).then(u => { const ph = $("letPh"); if (ph){ ph.style.backgroundImage = `url(${u})`; ph.classList.add("in"); } }).catch(() => {});
   };
   if (sealed){
     P.innerHTML = `<div class="seal-wrap"><div class="seal" id="seal">&#10022;</div><h2>A letter for you</h2><p class="lead">Sealed until the day you submitted. That day is today.</p>
