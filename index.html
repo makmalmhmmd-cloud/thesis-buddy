@@ -137,6 +137,23 @@ body.placing .hint{display:none}
 /* lock */
 .lock{position:fixed;inset:0;z-index:40;background:radial-gradient(ellipse at 50% 25%,#3B3570 0%,#1D1A38 55%,#12102A 100%);display:none;align-items:center;justify-content:center;padding:24px}
 .lock.show{display:flex}
+.setup .when{font-family:var(--fell);font-size:17px;color:var(--wisteria);margin-top:22px}
+.setup input[type=date]{letter-spacing:0;color:var(--moon);min-height:48px;-webkit-appearance:none;appearance:none}
+.guide{position:fixed;inset:0;z-index:41;background:radial-gradient(ellipse at 50% 20%,#3B3570 0%,#1D1A38 60%,#12102A 100%);display:none;align-items:center;justify-content:center;padding:18px}
+.guide.show{display:flex}
+.scroll{width:min(560px,100%);max-height:calc(100vh - 36px);max-height:calc(100dvh - 36px);display:flex;flex-direction:column;filter:drop-shadow(0 18px 40px rgba(0,0,0,.45))}
+.scroll .rod{height:22px;margin:0 -14px;border-radius:11px;background:linear-gradient(#6B4A2E,#3E2A1A 55%,#2A1C12);position:relative;flex:none}
+.scroll .rod::before,.scroll .rod::after{content:"";position:absolute;top:-3px;width:16px;height:28px;border-radius:8px;background:linear-gradient(#E9CF8A,#B8933F 60%,#7C6128)}
+.scroll .rod::before{left:-6px}.scroll .rod::after{right:-6px}
+.scroll .paper{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;background:linear-gradient(90deg,rgba(120,84,40,.18),rgba(0,0,0,0) 7%,rgba(0,0,0,0) 93%,rgba(120,84,40,.18)),linear-gradient(#F3E8CC,#EADBB4);color:#2E2540;padding:26px 30px 30px;font-family:var(--fell);font-size:18px;line-height:1.55}
+.scroll h2{font-family:var(--fell);font-weight:400;font-size:34px;line-height:1.1;text-align:center;margin:0 0 6px;color:#2A2146}
+.scroll .lead{text-align:center;font-style:italic;color:#5A4B6E;margin:0 0 18px}
+.scroll h3{font-family:var(--fell);font-weight:400;font-style:italic;font-size:22px;margin:18px 0 2px;color:#3B2F5C}
+.scroll h3::before{content:"\2726  ";color:#A8842F;font-style:normal}
+.scroll p{margin:0}
+.scroll .sign{text-align:right;font-style:italic;margin-top:20px;color:#5A4B6E}
+.scroll .btn{width:100%;margin-top:22px;font-family:var(--sans)}
+.scroll .btn-gold{background:#2A2146;color:#F3E8CC;border:1px solid #A8842F}
 .lock .box{width:min(420px,100%);text-align:center}
 .lock .sigil{font-size:30px;color:var(--gilt);letter-spacing:10px}
 .lock h2{font-family:var(--fell);font-weight:400;font-size:46px;line-height:1.05;margin:14px 0 8px}
@@ -187,6 +204,7 @@ body.placing .hint{display:none}
         <button class="chip test" id="testWins">+5 small</button>
         <button class="chip test" id="testMile">+big</button>
         <button class="chip test" id="testClear">Clear all mist</button>
+        <button class="chip test" id="testDays">+30 days</button>
         <button class="chip test" id="testReset">Reset</button>
         <div class="chip" id="timeChip">-</div>
         <div class="chip" id="daysChip">-</div>
@@ -200,7 +218,8 @@ body.placing .hint{display:none}
         <button class="win small" id="smallBtn"><span class="glyph">&#10022;</span><b>Small win</b><span>clears a patch</span></button>
         <button class="win big" id="bigBtn"><span class="glyph">&#10022;&#10022;</span><b>Big win</b><span>clears a stretch</span></button>
       </div>
-      <button class="notes-link" id="notesBtn">&#9825; Notes from Akmal</button>
+      <button class="notes-link" id="notesBtn">&#9825; Messages from Akmal</button>
+      <button class="notes-link" id="guideBtn" style="margin-top:2px;color:var(--wisteria)">How the academy works</button>
       <button class="notes-link" id="visitBtn" style="margin-top:2px;color:var(--wisteria)">Walk the grounds with Ayah and Aisha</button>
       <div class="journal">
         <div class="jhead"><h2>Scrolls</h2><span id="jCount"></span></div>
@@ -218,6 +237,18 @@ body.placing .hint{display:none}
   <div class="err" id="pwErr">That's not the password. Try again.</div>
   <button class="btn btn-purple" id="pwBtn">Enter the academy</button>
 </div></div>
+
+<div class="lock setup" id="setup"><div class="box">
+  <div class="sigil">&#10022;&#10022;&#10022;</div>
+  <h2>One thing first</h2>
+  <div class="muted">When do you plan to submit your thesis?</div>
+  <input class="txt" id="setupDate" type="date" aria-label="Submission date">
+  <div class="err" id="setupErr">Pick a date in the future.</div>
+  <div class="when" id="setupWhen"></div>
+  <button class="btn btn-purple" id="setupBtn">Set my submission date</button>
+  <div class="muted" style="font-size:15px;margin-top:14px">You can change it later in settings.</div>
+</div></div>
+<div class="guide" id="guide"><div class="scroll"><div class="rod"></div><div class="paper" id="guidePaper"></div><div class="rod"></div></div></div>
 
 <script src="wiz/meta.js"></script>
 <script src="wiz/secret.js"></script>
@@ -279,6 +310,10 @@ function save(){ try { localStorage.setItem(KEY, JSON.stringify(state)); } catch
 let state = load();
 let exploredSet = new Set(state.explored);
 const cfg = () => Object.assign({}, CONFIG, state.settings || {});
+/* Time (test mode can jump forward) */
+const tshift = () => { if (!TEST) return 0; try { return +localStorage.getItem("wizardry.tshift") || 0; } catch(e){ return 0; } };
+const nowMs = () => Date.now() + tshift()*86400000;
+const today = () => ymd(new Date(nowMs()));
 
 /* ---------- Secrets (family password) ---------- */
 let SECRET = null, WKEY = null; const AUDIO = {};
@@ -347,6 +382,48 @@ let welcomed = false;
 function afterUnlock(){
   renderPanel();
   setTimeout(() => { Object.values(SECRET.monuments || {}).forEach(m => { if (m.audio) audioUrl(m).catch(() => {}); }); }, 1500);
+  if (!state.setupDone) showSetup(); else maybeWelcome();
+}
+function showSetup(){
+  const d = $("setupDate"); d.min = ymd(new Date(nowMs() + 86400000)); d.value = (state.settings||{}).deadline || "";
+  const upd = () => { $("setupErr").style.display = "none"; if (!d.value){ $("setupWhen").textContent = ""; return; }
+    const days = Math.ceil((new Date(d.value+"T00:00:00") - new Date(today()+"T00:00:00"))/86400000);
+    $("setupWhen").textContent = days > 0 ? `That's ${days} days from today.` : ""; };
+  d.oninput = upd; d.onchange = upd; upd();
+  $("setup").classList.add("show");
+  $("setupBtn").onclick = () => {
+    if (!d.value || d.value <= today()){ $("setupErr").style.display = "block"; return; }
+    state.settings = Object.assign({}, state.settings, { deadline: d.value });
+    state.startedAt = state.startedAt || (state.wins[0] && state.wins[0].date) || today();
+    state.setupDone = true; save(); renderPanel();
+    $("setup").classList.remove("show"); showGuide(true);
+  };
+}
+function showGuide(first){
+  const h = CONFIG.herName, me = CONFIG.fromName, kid = CONFIG.kidName;
+  $("guidePaper").innerHTML = `<h2>Doctorate Wizardry</h2>
+    <p class="lead">${first ? `Welcome, ${h}. ` : ""}This academy is yours. It's hidden under mist, and your thesis is what clears it.</p>
+    <h3>Log your wins</h3>
+    <p>Tap <b>Small win</b> for the everyday stuff: opening the doc, reading a paper, a good chat with your supervisor, or a rest day you needed. Tap <b>Big win</b> for the milestones, like a finished chapter or an approval. Small wins clear a patch of mist, big wins clear a stretch.</p>
+    <h3>Write a scroll</h3>
+    <p>After each win, jot down what you did. Every one is kept in your Scrolls list, so on the hard days you can look back and see how far you've come.</p>
+    <h3>Add a touch of magic</h3>
+    <p>If you like, pick a candle, lantern or flowers and place it anywhere you've explored. The grounds get prettier the more you work.</p>
+    <h3>Find the hidden places</h3>
+    <p>There are eight landmarks out there. Each one holds a message from me, and some have a little voice note from ${kid}. They open once the mist around them is fully gone.</p>
+    <h3>The mist keeps its own pace</h3>
+    <p>The academy is sized for your whole journey to submission. Log wins as often as you want, they always count. But if you race ahead, the mist waits for the calendar to catch up. If you've been away for a while, your next wins clear more.</p>
+    <h3>The Great Hall waits for the end</h3>
+    <p>The biggest building only opens when you tap <b>Big win</b>, then <b>I submitted my thesis</b>. That one's the real prize, so save it for the real day.</p>
+    <h3>Walk the grounds</h3>
+    <p>Whenever you need a break, take a walk with the three of us around everything you've uncovered.</p>
+    <p class="sign">I'm with you the whole way. ${me}</p>
+    <button class="btn btn-gold" id="guideGo">${first ? "Begin exploring" : "Back to the map"}</button>`;
+  $("guidePaper").scrollTop = 0; $("guide").classList.add("show");
+  $("guideGo").onclick = () => { $("guide").classList.remove("show"); if (first) maybeWelcome(); };
+}
+$("guideBtn").onclick = () => showGuide(false);
+function maybeWelcome(){
   let seen = false; try { seen = localStorage.getItem("wizardry.welcomed")==="1"; } catch(e){}
   if (!seen && !welcomed){ welcomed = true; try { localStorage.setItem("wizardry.welcomed","1"); } catch(e){} setTimeout(() => showMonument("gatehouse", true), 1300); }
 }
@@ -706,11 +783,29 @@ let hintT; function hint(t){ $("hint").textContent = t; clearTimeout(hintT); if 
 const touchName = id => (TOUCHES.find(t => t.id===id)||{}).name || id;
 const fmtDate = d => new Date(d+"T00:00:00").toLocaleDateString(undefined,{day:"numeric",month:"short"});
 const esc = t => String(t).replace(/[&<>"]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
+/* ---------- Pace: the mist lifts over the whole journey, not all at once ---------- */
+const PACE_CELLS = (() => { let n=0; for (let i=0;i<N*N;i++) if (!inRect(i,HALL) && !START.includes(i)) n++; return n; })();
+function paceInfo(){
+  const c = cfg(), now = nowMs();
+  const start = new Date((state.startedAt || today())+"T00:00:00").getTime(), end = new Date(c.deadline+"T00:00:00").getTime();
+  const frac = end > start ? Math.min(1, Math.max(0, (now-start)/(end-start))) : 1;
+  const allowed = Math.round(PACE_CELLS * Math.min(1, 0.05 + frac/0.92));
+  let e = 0; exploredSet.forEach(i => { if (!inRect(i,HALL) && !START.includes(i)) e++; });
+  return { allowed, e, frac };
+}
+function revealCount(size){
+  const base = size==="big" ? 4 + (Math.random()<0.5?1:0) : (Math.random()<0.55?1:2);
+  const { allowed, e } = paceInfo(), room = allowed - e;
+  if (room >= base + Math.round(PACE_CELLS*0.08)) return Math.min(room, base*2); // been away a while: catch up faster
+  if (room >= base) return base;
+  if (room > 0) return room;
+  const t = today(); return state.wins.some(w => w.date===t && w.cells.length) ? 0 : 1; // ahead: one patch for the first win of the day
+}
 function unfog(size, final){
   let cells;
   if (final){ cells = []; const now = performance.now(); for (let i=0;i<N*N;i++) if (!exploredSet.has(i)){ exploredSet.add(i); cells.push(i); revealing.push({ i, t: now + (DIST[i]||0)*80 }); } state.explored = [...exploredSet]; fogDirty = true; }
-  else cells = explore(size==="big" ? 4 + (Math.random()<0.5?1:0) : (Math.random()<0.55?1:2), false);
-  const w = { text:"", size, date: ymd(new Date()), cells, touch:null, final: !!final };
+  else cells = explore(revealCount(size), false);
+  const w = { text:"", size, date: today(), cells, touch:null, final: !!final };
   state.wins.push(w); save();
   if (cells.length){ const pts = cells.map(i => mapPt(cx(i)+0.5, cy(i)+0.5)); panTo(pts.reduce((a,p)=>a+p[0],0)/pts.length, pts.reduce((a,p)=>a+p[1],0)/pts.length); }
   layoutView(); sparkles(size==="big"); renderPanel();
@@ -719,7 +814,8 @@ function unfog(size, final){
 function winSheet(wi, isNew){
   const w = state.wins[wi], n = w.cells.length;
   let pick = null;
-  openSheet(`<div class="muted">${isNew ? (w.final ? "&#10022; The last of the mist is gone" : `&#10022; ${n ? (n===1 ? "A patch" : n+" patches") + " of mist cleared" : "The mist has nowhere left to go"}`) : fmtDate(w.date)}</div>
+  openSheet(`<div class="muted">${isNew ? (w.final ? "&#10022; The last of the mist is gone" : `&#10022; ${n ? (n===1 ? "A patch" : n+" patches") + " of mist cleared" : (frontier(false).length ? "The mist is resting today" : "The mist has nowhere left to go")}`) : fmtDate(w.date)}</div>
+    ${isNew && !n && !w.final && frontier(false).length ? `<div class="muted" style="margin:-2px 0 8px">You're ahead of the mist, so it'll lift a little more each day. Your scroll still counts.</div>` : ""}
     <h2>${w.size==="big" ? "What was the big win?" : "What was the win?"}</h2>
     <div class="quick" id="sQuick">${(w.size==="big" ? CONFIG.bigWins : CONFIG.quickWins).map(q => `<button>${esc(q)}</button>`).join("")}</div>
     <input class="txt" id="sText" maxlength="140" placeholder="Write it on your scroll" value="${esc(w.text)}">
@@ -763,15 +859,10 @@ function placeTouch(i){
 function endPlacing(){ const p = placing; placing = null; document.body.classList.remove("placing"); return p; }
 $("placeCancel").onclick = () => { const p = endPlacing(); hint(DEFAULT_HINT); if (p && p.thenProgress) setTimeout(afterProgress, 300); };
 
-/* ---------- Notes & monuments ---------- */
-const nid = n => `${n.kind}:${n.at}`;
-const countFor = k => k==="wins" ? state.wins.length : state.wins.filter(w => w.size==="big").length;
-function newNotes(){ if (!SECRET) return []; const f = SECRET.notes.filter(n => !state.seenNotes.includes(nid(n)) && countFor(n.kind) >= n.at); f.forEach(n => state.seenNotes.push(nid(n))); save(); return f; }
-const whenText = n => n.kind==="wins" ? `After ${n.at} win${n.at===1?"":"s"}` : `After ${n.at} big win${n.at===1?"":"s"}`;
+/* ---------- Monuments ---------- */
 function afterProgress(){
   const queue = [];
   monumentsNewlyComplete().forEach(id => queue.push(() => showMonument(id, true, next)));
-  newNotes().forEach(n => queue.push(() => showNote(n, next)));
   function next(){ const f = queue.shift(); if (f) f(); else closeSheet(); }
   if (queue.length) next(); else hearts();
 }
@@ -785,19 +876,13 @@ function showMonument(id, isNew, cb){
   if ($("aPlay")){ prepAisha($("aPlay"), m); $("aPlay").onclick = () => playAisha($("aPlay"), m); }
   $("mOk").onclick = () => { if (playing){ playing.pause(); playing = null; } cb ? cb() : closeSheet(); };
 }
-function showNote(n, cb){
-  hearts();
-  openSheet(`<div class="muted">${whenText(n)}, a note unlocked</div><div class="note-card">${esc(n.text)}<div class="from">Love, ${CONFIG.fromName}</div></div><button class="close" id="nOk">Continue</button>`);
-  $("nOk").onclick = () => cb ? cb() : closeSheet();
-}
 $("notesBtn").onclick = () => {
   if (!SECRET) return;
-  const open = SECRET.notes.filter(n => state.seenNotes.includes(nid(n))), locked = SECRET.notes.length - open.length;
   const mons = MONUMENTS.filter(m => state.seenMonuments.includes(m.id));
-  openSheet(`<h2>Notes from ${CONFIG.fromName}</h2>
+  openSheet(`<h2>Messages from ${CONFIG.fromName}</h2>
     <div class="nl">${mons.map(m => `<div class="item"><div class="when">&#10022; ${esc(SECRET.monuments[m.id].title)}</div><div class="t">${esc(SECRET.monuments[m.id].akmal)}</div></div>`).join("")}
-    ${open.map(n => `<div class="item"><div class="when">${whenText(n)}</div><div class="t">${esc(n.text)}</div></div>`).join("")}</div>
-    ${locked || mons.length < MONUMENTS.length ? `<p class="muted">&#9825; More notes and ${MONUMENTS.length - mons.length} places still hidden in the mist</p>` : ""}
+</div>
+    ${mons.length < MONUMENTS.length ? `<p class="muted">&#9825; ${MONUMENTS.length - mons.length} more ${MONUMENTS.length - mons.length===1?"message":"messages"} still hidden in the mist</p>` : ""}
     <button class="close" onclick="closeSheet()">Close</button>`);
 };
 function openSheet(h){ $("sheet").innerHTML = h; $("overlay").classList.add("show"); }
@@ -820,7 +905,7 @@ function renderHeader(){
   const c = cfg(), P = forcePeriod || period();
   $("timeChip").textContent = `${P.night?"☾":"☀"} ${P.name}`;
   $("countChip").textContent = `${Math.round(exploredSet.size/(N*N)*100)}% explored`;
-  if (c.deadline){ const diff = Math.ceil((new Date(c.deadline+"T00:00:00") - new Date(ymd(new Date())+"T00:00:00"))/86400000); $("daysChip").textContent = `${Math.max(0,diff)} ${c.deadlineLabel}`; }
+  if (c.deadline){ const diff = Math.ceil((new Date(c.deadline+"T00:00:00") - new Date(today()+"T00:00:00"))/86400000); $("daysChip").textContent = `${Math.max(0,diff)} ${c.deadlineLabel}`; }
   if (SECRET){ const d = Math.floor(Date.now()/86400000); $("daily").innerHTML = `${esc(SECRET.daily[d % SECRET.daily.length])}<small>${CONFIG.fromName}</small>`; }
 }
 function renderPanel(){ renderHeader(); renderJournal(); }
@@ -830,20 +915,20 @@ $("visitBtn").onclick = startVisit; $("backBtn").onclick = stopVisit;
 $("gearBtn").onclick = () => {
   const c = cfg();
   openSheet(`<h2>Settings</h2><div class="form">
-    <label>Countdown date</label><input class="txt" id="sDate" type="date" value="${c.deadline}">
+    <label>Submission date</label><input class="txt" id="sDate" type="date" value="${c.deadline}">
     <label>Countdown label</label><input class="txt" id="sLabel" value="${esc(c.deadlineLabel)}">
     <button class="btn btn-purple" style="margin-top:16px" id="sSave">Save</button>
     <button class="danger" id="sLock">Lock the academy (forget the password on this device)</button>
     <button class="danger" id="sReset">Reset the whole academy</button></div>`);
-  $("sSave").onclick = () => { state.settings = { deadline:$("sDate").value, deadlineLabel:$("sLabel").value.trim()||CONFIG.deadlineLabel }; save(); renderPanel(); closeSheet(); };
+  $("sSave").onclick = () => { if ($("sDate").value) state.settings = Object.assign({}, state.settings, { deadline:$("sDate").value, deadlineLabel:$("sLabel").value.trim()||CONFIG.deadlineLabel }); save(); renderPanel(); closeSheet(); };
   $("sLock").onclick = () => { try { localStorage.removeItem("wizardry.pw"); localStorage.removeItem("wizardry.k"); } catch(e){} location.reload(); };
   let armed=false; $("sReset").onclick = () => { if (!armed){ armed=true; $("sReset").textContent="Tap again to really reset"; return; } resetAll(); closeSheet(); };
 };
-function resetAll(){ state = fresh(state.settings); exploredSet = new Set(state.explored); fogDirty = true; revealing = []; save(); renderPanel(); fitExplored(); }
+function resetAll(){ state = Object.assign(fresh(state.settings), { setupDone:true, startedAt: today() }); exploredSet = new Set(state.explored); fogDirty = true; revealing = []; save(); renderPanel(); fitExplored(); }
 
 /* ---------- Test mode ---------- */
 if (TEST){
-  ["testWins","testMile","testClear","testReset"].forEach(id => $(id).style.display = "inline-block");
+  ["testWins","testMile","testClear","testDays","testReset"].forEach(id => $(id).style.display = "inline-block");
   $("testWins").onclick = () => { const t = ["Opened the doc","Wrote 300 words","Read 2 papers","Fixed the figures","Supervisor meeting","Rested without guilt"];
     for (let k=0;k<5;k++){ const wi = unfog("small"); state.wins[wi].text = t[Math.floor(Math.random()*t.length)]; } save(); renderPanel(); setTimeout(afterProgress, 1500); };
   $("testMile").onclick = () => { const wi = unfog("big"); state.wins[wi].text = "Finished a chapter draft (test)"; save(); renderPanel(); setTimeout(afterProgress, 1800); };
@@ -854,8 +939,10 @@ if (TEST){
     hint("All mist cleared (test). Monument messages will pop up one by one.");
     setTimeout(afterProgress, 2200);
   };
+  const paceHint = () => { const p = paceInfo(); hint(`Test date ${fmtDate(today())}. The mist allows ${p.allowed} patches so far, ${p.e} cleared.`); };
+  $("testDays").onclick = () => { try { localStorage.setItem("wizardry.tshift", tshift()+30); } catch(e){} renderPanel(); paceHint(); };
   let armed=null; const rb=$("testReset");
-  rb.onclick = () => { if (!armed){ rb.textContent="Tap again"; armed=setTimeout(()=>{armed=null; rb.textContent="Reset";},3000); return; } clearTimeout(armed); armed=null; rb.textContent="Reset"; resetAll(); };
+  rb.onclick = () => { if (!armed){ rb.textContent="Tap again"; armed=setTimeout(()=>{armed=null; rb.textContent="Reset";},3000); return; } clearTimeout(armed); armed=null; rb.textContent="Reset"; try { localStorage.removeItem("wizardry.tshift"); localStorage.removeItem("wizardry.welcomed"); } catch(e){} welcomed = false; resetAll(); state.setupDone = false; delete state.startedAt; save(); showSetup(); };
   $("timeChip").onclick = () => { const ps = [null,{ name:"Daytime", night:false, sky:["#BFD9F2","#EEF3FA"], tint:null },{ name:"Starry night", night:true, sky:["#141A36","#2A2A55"], tint:null },{ name:"Golden hour", night:false, sky:["#F6C9A6","#F3E6EE"], tint:"rgba(255,160,80,.12)" }]; const i = ps.findIndex(p => JSON.stringify(p)===JSON.stringify(forcePeriod)); forcePeriod = ps[(i+1)%ps.length]; renderHeader(); };
 }
 
