@@ -151,6 +151,10 @@ body.placing .hint{display:none}
 .scroll h3{font-family:var(--fell);font-weight:400;font-style:italic;font-size:22px;margin:18px 0 2px;color:#3B2F5C}
 .scroll h3::before{content:"\2726  ";color:#A8842F;font-style:normal}
 .scroll p{margin:0}
+.scroll .portrait{margin:4px auto 6px;padding:6px;background:linear-gradient(135deg,#E9CF8A,#B8933F 45%,#7C6128 70%,#D9B866);border-radius:14px;box-shadow:0 6px 18px rgba(60,40,20,.35);transform:rotate(-1.2deg);max-width:440px}
+.scroll .portrait .ph{aspect-ratio:4/3;border-radius:9px;background:#2A2146 center/cover no-repeat;box-shadow:inset 0 0 0 2px rgba(42,33,70,.6);opacity:0;transition:opacity .6s}
+.scroll .portrait .ph.in{opacity:1}
+.scroll .cap{text-align:center;font-style:italic;font-size:15px;color:#6A5A7E;margin:6px 0 4px}
 .scroll .sign{text-align:right;font-style:italic;margin-top:20px;color:#5A4B6E}
 .scroll .btn{width:100%;margin-top:22px;font-family:var(--sans)}
 .scroll .btn-gold{background:#2A2146;color:#F3E8CC;border:1px solid #A8842F}
@@ -401,7 +405,8 @@ function showSetup(){
 }
 function showGuide(first){
   const h = CONFIG.herName, me = CONFIG.fromName, kid = CONFIG.kidName, X = (SECRET && SECRET.extras) || {};
-  $("guidePaper").innerHTML = `<h2>Doctorate Wizardry</h2>
+  $("guidePaper").innerHTML = `${X.family ? `<div class="portrait"><div class="ph" id="famPh" role="img" aria-label="Ayah, Amma and ${kid}"></div></div><div class="cap">The three of us, ready for school</div>` : ""}
+    <h2>Doctorate Wizardry</h2>
     <p class="lead">${first ? `Welcome, ${h}. ` : ""}This academy is yours. It's hidden under mist, and your thesis is what clears it.</p>
     <h3>Log your wins</h3>
     <p>Tap <b>Small win</b> for the everyday stuff: opening the doc, reading a paper, a good chat with your supervisor, or a rest day you needed. Tap <b>Big win</b> for the milestones, like a finished chapter or an approval. Small wins clear a patch of mist, big wins clear a stretch.</p>
@@ -421,6 +426,7 @@ function showGuide(first){
     ${X.goodluck ? `<button class="aisha-play" id="gPlay" style="font-family:var(--sans)"></button>` : ""}
     <button class="btn btn-gold" id="guideGo">${first ? "Begin exploring" : "Back to the map"}</button>`;
   $("guidePaper").scrollTop = 0; $("guide").classList.add("show");
+  if ($("famPh")) audioUrl(X.family).then(u => { const ph = $("famPh"); if (ph){ ph.style.backgroundImage = `url(${u})`; ph.classList.add("in"); } }).catch(() => {});
   if ($("gPlay")){ const b = $("gPlay"); b.dataset.label = `${kid} has something to say`; prepAisha(b, X.goodluck); b.onclick = () => playAisha(b, X.goodluck); }
   $("guideGo").onclick = () => { if (playing){ playing.pause(); playing = null; } $("guide").classList.remove("show"); if (first) maybeWelcome(); };
 }
