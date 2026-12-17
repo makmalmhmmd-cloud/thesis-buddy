@@ -81,6 +81,7 @@ body.placing .hint{display:none}
 .note-card{background:var(--pink-soft);border-radius:20px;padding:20px;font-family:Fraunces,serif;font-size:19px;line-height:1.5;color:#7A3550;margin-top:10px}
 .note-card.aisha{background:var(--gold-soft);color:#6E4C10}
 .note-card .from{font-family:Nunito,sans-serif;font-size:13px;margin-top:10px;font-weight:800;opacity:.8}
+.aisha-play{display:block;width:100%;margin-top:12px;background:#E9B949;color:#4A3208;border-radius:14px;padding:14px;font-family:Nunito,sans-serif;font-size:16px;font-weight:800}
 .close{background:none;color:var(--soft);font-size:15px;margin-top:14px;padding:8px;font-weight:800}
 .mlist{display:grid;gap:8px}
 .mlist button{background:#FAF7FC;border:1.5px solid var(--line);border-radius:14px;padding:13px 14px;font-size:15.5px;text-align:left;font-weight:700}
@@ -229,7 +230,21 @@ let exploredSet = new Set(state.explored);
 const cfg = () => Object.assign({}, CONFIG, state.settings || {});
 
 /* ---------- Secrets (family password) ---------- */
-let SECRET = null;
+let SECRET = null, WKEY = null; const AUDIO = {};
+async function audioUrl(m){
+  if (AUDIO[m.audio]) return AUDIO[m.audio];
+  const buf = new Uint8Array(await (await fetch(m.audio)).arrayBuffer());
+  const pt = await crypto.subtle.decrypt({ name:"AES-GCM", iv: buf.slice(0,12) }, WKEY, buf.slice(12));
+  return AUDIO[m.audio] = URL.createObjectURL(new Blob([pt], { type: m.audioType || "audio/mp4" }));
+}
+let playing = null;
+async function playAisha(btn, m){
+  try {
+    if (playing){ playing.pause(); playing = null; }
+    btn.textContent = "\u25B6 Loading..."; const a = new Audio(await audioUrl(m)); playing = a;
+    a.onended = () => { btn.innerHTML = "&#9654; Play again"; }; await a.play(); btn.innerHTML = "&#9835; Playing...";
+  } catch(e){ btn.innerHTML = "&#9654; Tap to play"; }
+}
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function unlock(pw){
   const S = window.WIZ_SECRET; if (!S || !crypto.subtle) return null;
@@ -237,7 +252,7 @@ async function unlock(pw){
     const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw.trim().toLowerCase()), "PBKDF2", false, ["deriveKey"]);
     const key = await crypto.subtle.deriveKey({ name:"PBKDF2", salt:b64(S.salt), iterations:S.iter, hash:"SHA-256" }, base, { name:"AES-GCM", length:256 }, false, ["decrypt"]);
     const pt = await crypto.subtle.decrypt({ name:"AES-GCM", iv:b64(S.iv) }, key, b64(S.ct));
-    return JSON.parse(new TextDecoder().decode(pt));
+    WKEY = key; return JSON.parse(new TextDecoder().decode(pt));
   } catch(e){ return null; }
 }
 async function tryStored(){
@@ -680,10 +695,10 @@ function showMonument(id, isNew, cb){
   if (isNew){ sparkles(true); const mm = MONUMENTS.find(x => x.id===id); const [ax,ay] = mapPt(mm.at[0],mm.at[1],mm.at[2]*0.5); panTo(ax,ay); }
   openSheet(`<div class="muted">${isNew ? "&#10022; You discovered" : "&#10022;"}</div><h2>${esc(m.title)}</h2>
     <div class="note-card">${esc(m.akmal)}<div class="from">Love, ${CONFIG.fromName}</div></div>
-    ${m.aisha ? `<div class="note-card aisha">${esc(m.aisha)}<div class="from">From ${CONFIG.kidName}</div></div>` : ""}
-    ${m.audio ? `<audio controls src="${m.audio}" style="width:100%;margin-top:12px"></audio>` : ""}
+    ${m.aisha || m.audio ? `<div class="note-card aisha">${m.aisha ? esc(m.aisha) : `A message from ${CONFIG.kidName}`}${m.audio ? `<button class="aisha-play" id="aPlay">&#9654; Play ${CONFIG.kidName}'s voice</button>` : ""}<div class="from">From ${CONFIG.kidName}</div></div>` : ""}
     <button class="close" id="mOk">${cb ? "Continue" : "Close"}</button>`);
-  $("mOk").onclick = () => cb ? cb() : closeSheet();
+  if ($("aPlay")) $("aPlay").onclick = () => playAisha($("aPlay"), m);
+  $("mOk").onclick = () => { if (playing){ playing.pause(); playing = null; } cb ? cb() : closeSheet(); };
 }
 function showNote(n, cb){
   hearts();
