@@ -31,21 +31,21 @@ main{position:absolute;inset:0}
 /* top bar: sits on the sky, no box */
 header{position:absolute;z-index:5;top:0;left:0;right:0;display:flex;align-items:flex-start;gap:18px;padding:max(16px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) 0 max(22px,env(safe-area-inset-left));pointer-events:none}
 header > *{pointer-events:auto}
-.title{background:rgba(29,26,56,.82);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--gilt-soft);border-radius:12px;padding:10px 16px 9px}
+.title{background:rgba(29,26,56,.82);border:1px solid var(--gilt-soft);border-radius:12px;padding:10px 16px 9px}
 .title h1{font-family:var(--fell);font-weight:400;font-size:30px;line-height:1;margin:0;color:var(--moon)}
 .title div{font-family:var(--fell);font-style:italic;font-size:15.5px;color:var(--wisteria);margin-top:3px}
 .logo{display:none}
 .chips{margin-left:auto;display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:62%}
-.chip{font-size:15px;font-weight:500;color:var(--moon);padding:6px 10px;border-radius:8px;white-space:nowrap;background:rgba(29,26,56,.82);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.chip{font-size:15px;font-weight:500;color:var(--moon);padding:6px 10px;border-radius:8px;white-space:nowrap;background:rgba(29,26,56,.82);}
 .chip.count{color:var(--gilt)}
 .chip.visit{display:none}
 #gearBtn{font-size:17px}
 .chip.test{display:none;background:rgba(120,30,50,.55);color:#FFD9E2;font-size:13px}
 
 /* hint + map controls */
-.hint{position:absolute;z-index:4;left:22px;bottom:max(20px,env(safe-area-inset-bottom));max-width:min(520px,calc(100% - 460px));background:rgba(29,26,56,.82);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid var(--gilt-soft);border-radius:10px;padding:9px 14px;font-size:15px;color:var(--moon);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hint{position:absolute;z-index:4;left:22px;bottom:max(20px,env(safe-area-inset-bottom));max-width:min(520px,calc(100% - 460px));background:rgba(29,26,56,.82);border:1px solid var(--gilt-soft);border-radius:10px;padding:9px 14px;font-size:15px;color:var(--moon);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .zoom{position:absolute;z-index:4;right:412px;bottom:max(20px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px}
-.zoom button{width:42px;height:42px;border-radius:10px;background:rgba(29,26,56,.82);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid var(--gilt-soft);color:var(--gilt);font-size:22px;line-height:1}
+.zoom button{width:42px;height:42px;border-radius:10px;background:rgba(29,26,56,.82);border:1px solid var(--gilt-soft);color:var(--gilt);font-size:22px;line-height:1}
 .back{position:absolute;z-index:6;top:max(16px,env(safe-area-inset-top));left:22px;display:none;background:rgba(29,26,56,.82);border:1px solid var(--gilt-soft);color:var(--moon);border-radius:10px;padding:10px 16px;font-size:16px;font-weight:500}
 .visit-cap{position:absolute;z-index:4;bottom:max(24px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);font-family:var(--fell);font-style:italic;font-size:22px;color:var(--moon);text-shadow:0 2px 14px rgba(20,16,50,.8);display:none;white-space:nowrap}
 body.visiting header,body.visiting .panel,body.visiting .hint,body.visiting .zoom{display:none}
@@ -56,7 +56,7 @@ body.placing .placebar{display:flex}
 body.placing .hint{display:none}
 
 /* the spellbook panel */
-.panel{position:absolute;z-index:5;top:max(92px,calc(env(safe-area-inset-top) + 76px));right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));width:380px;display:flex;flex-direction:column;background:rgba(29,26,56,.9);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--gilt-soft);border-radius:18px;box-shadow:0 18px 50px rgba(12,10,30,.45);overflow:hidden}
+.panel{position:absolute;z-index:5;top:max(92px,calc(env(safe-area-inset-top) + 76px));right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));width:380px;display:flex;flex-direction:column;background:rgba(29,26,56,.9);border:1px solid var(--gilt-soft);border-radius:18px;box-shadow:0 18px 50px rgba(12,10,30,.45);overflow:hidden}
 .panel::before{content:"";position:absolute;inset:5px;border:1px solid rgba(212,175,90,.14);border-radius:14px;pointer-events:none}
 .card{padding:0 24px}
 .daily{padding:24px 24px 18px;font-family:var(--fell);font-style:italic;font-size:21px;line-height:1.4;color:var(--moon)}
@@ -281,18 +281,32 @@ function playAisha(btn, m){
   if (p && p.catch) p.catch(() => { btn.innerHTML = "&#9654; Tap to play"; });
 }
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function openWith(key){
+  const S = window.WIZ_SECRET;
+  const pt = await crypto.subtle.decrypt({ name:"AES-GCM", iv:b64(S.iv) }, key, b64(S.ct));
+  WKEY = key; return JSON.parse(new TextDecoder().decode(pt));
+}
 async function unlock(pw){
   const S = window.WIZ_SECRET; if (!S || !crypto.subtle) return null;
   try {
-    const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw.trim().toLowerCase()), "PBKDF2", false, ["deriveKey"]);
-    const key = await crypto.subtle.deriveKey({ name:"PBKDF2", salt:b64(S.salt), iterations:S.iter, hash:"SHA-256" }, base, { name:"AES-GCM", length:256 }, false, ["decrypt"]);
-    const pt = await crypto.subtle.decrypt({ name:"AES-GCM", iv:b64(S.iv) }, key, b64(S.ct));
-    WKEY = key; return JSON.parse(new TextDecoder().decode(pt));
+    const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw.trim().toLowerCase()), "PBKDF2", false, ["deriveBits"]);
+    const bits = await crypto.subtle.deriveBits({ name:"PBKDF2", salt:b64(S.salt), iterations:S.iter, hash:"SHA-256" }, base, 256);
+    const key = await crypto.subtle.importKey("raw", bits, "AES-GCM", false, ["decrypt"]);
+    const out = await openWith(key);
+    try { localStorage.setItem("wizardry.k", S.salt + ":" + btoa(String.fromCharCode(...new Uint8Array(bits)))); } catch(e){}
+    return out;
   } catch(e){ return null; }
 }
 async function tryStored(){
-  let pw = null; try { pw = localStorage.getItem("wizardry.pw"); } catch(e){}
-  if (pw){ SECRET = await unlock(pw); }
+  const S = window.WIZ_SECRET;
+  try {
+    const k = localStorage.getItem("wizardry.k");
+    if (k && S && k.startsWith(S.salt + ":")){
+      const key = await crypto.subtle.importKey("raw", b64(k.split(":")[1]), "AES-GCM", false, ["decrypt"]);
+      SECRET = await openWith(key);
+    }
+  } catch(e){ SECRET = null; }
+  if (!SECRET){ let pw = null; try { pw = localStorage.getItem("wizardry.pw"); } catch(e){} if (pw) SECRET = await unlock(pw); }
   if (!SECRET){ $("lock").classList.add("show"); setTimeout(() => $("pwIn").focus(), 100); }
   else afterUnlock();
 }
@@ -345,10 +359,11 @@ function avail(){ const i = insets(); return { w: Math.max(200, W - i.r), h: Mat
 function minScale(){ const b = BB || exploredBounds(), a = avail(); return Math.max(Math.min(a.w/(b.x1-b.x0), a.h/(b.y1-b.y0)), Math.min(a.w/2300, a.h/1780)*0.97); }
 const maxScale = () => Math.max(minScale()*1.05, 1.5);
 function resize(){
-  const r = cv.getBoundingClientRect(); DPR = Math.min(2, window.devicePixelRatio||1);
+  const r = cv.getBoundingClientRect(); DPR = Math.min(1.5, window.devicePixelRatio||1);
   W = r.width; H = r.height; cv.width = Math.round(W*DPR); cv.height = Math.round(H*DPR); layoutView();
 }
 function layoutView(){
+  dirty = true;
   BB = exploredBounds();
   view.s = Math.max(minScale(), Math.min(maxScale(), view.s));
   const a = avail(), hw = a.w/2/view.s, hh = a.h/2/view.s;
@@ -568,10 +583,13 @@ const stars = Array.from({length:110}, () => ({ x:Math.random(), y:Math.random()
 let forcePeriod = null;
 
 /* ---------- Render ---------- */
-let last = performance.now();
+let last = performance.now(), lastDraw = 0, dirty = true;
 function frame(now){
-  const dt = Math.min(50, now-last); last = now;
   const visiting = document.body.classList.contains("visiting");
+  const active = dirty || visiting || placing || revealing.length || (view.tcx !== null && view.tcx !== undefined) || ptrs.size || fogDirty;
+  if (!active && now - lastDraw < 70){ last = now; requestAnimationFrame(frame); return; }
+  dirty = false; lastDraw = now;
+  const dt = Math.min(50, now-last); last = now;
   if (visiting && family[0].x!==undefined){ updateFamily(dt); followFamily(); }
   if (view.tcx !== null && view.tcx !== undefined){ view.cx += (view.tcx-view.cx)*0.06; view.cy += (view.tcy-view.cy)*0.06; layoutView(); if (!visiting && Math.hypot(view.tcx-view.cx, view.tcy-view.cy) < 2) view.tcx = null; }
   const c = ctx; c.setTransform(DPR,0,0,DPR,0,0);
@@ -792,7 +810,7 @@ $("gearBtn").onclick = () => {
     <button class="danger" id="sLock">Lock the academy (forget the password on this device)</button>
     <button class="danger" id="sReset">Reset the whole academy</button></div>`);
   $("sSave").onclick = () => { state.settings = { deadline:$("sDate").value, deadlineLabel:$("sLabel").value.trim()||CONFIG.deadlineLabel }; save(); renderPanel(); closeSheet(); };
-  $("sLock").onclick = () => { try { localStorage.removeItem("wizardry.pw"); } catch(e){} location.reload(); };
+  $("sLock").onclick = () => { try { localStorage.removeItem("wizardry.pw"); localStorage.removeItem("wizardry.k"); } catch(e){} location.reload(); };
   let armed=false; $("sReset").onclick = () => { if (!armed){ armed=true; $("sReset").textContent="Tap again to really reset"; return; } resetAll(); closeSheet(); };
 };
 function resetAll(){ state = fresh(state.settings); exploredSet = new Set(state.explored); fogDirty = true; revealing = []; save(); renderPanel(); fitExplored(); }
