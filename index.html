@@ -266,12 +266,19 @@ async function audioUrl(m){
   return AUDIO[m.audio] = URL.createObjectURL(new Blob([pt], { type: m.audioType || "audio/mp4" }));
 }
 let playing = null;
-async function playAisha(btn, m){
-  try {
-    if (playing){ playing.pause(); playing = null; }
-    btn.textContent = "\u25B6 Loading..."; const a = new Audio(await audioUrl(m)); playing = a;
-    a.onended = () => { btn.innerHTML = "&#9654; Play again"; }; await a.play(); btn.innerHTML = "&#9835; Playing...";
-  } catch(e){ btn.innerHTML = "&#9654; Tap to play"; }
+function prepAisha(btn, m){
+  btn.dataset.state = "loading"; btn.innerHTML = "&#9835; Getting Aisha's voice ready...";
+  audioUrl(m).then(url => { btn.dataset.url = url; btn.dataset.state = "ready"; btn.innerHTML = "&#9654; Play " + CONFIG.kidName + "'s voice"; })
+    .catch(() => { btn.dataset.state = "error"; btn.innerHTML = "Couldn't load the voice clip. Tap to try again"; });
+}
+function playAisha(btn, m){
+  if (btn.dataset.state === "error"){ prepAisha(btn, m); return; }
+  if (btn.dataset.state !== "ready") return;
+  if (playing){ playing.pause(); playing = null; }
+  const a = new Audio(btn.dataset.url); playing = a;
+  a.onended = () => { btn.innerHTML = "&#9654; Play again"; };
+  const p = a.play(); btn.innerHTML = "&#9835; Playing...";
+  if (p && p.catch) p.catch(() => { btn.innerHTML = "&#9654; Tap to play"; });
 }
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function unlock(pw){
@@ -731,7 +738,7 @@ function showMonument(id, isNew, cb){
     <div class="note-card">${esc(m.akmal)}<div class="from">Love, ${CONFIG.fromName}</div></div>
     ${m.aisha || m.audio ? `<div class="note-card aisha">${m.aisha ? esc(m.aisha) : `A message from ${CONFIG.kidName}`}${m.audio ? `<button class="aisha-play" id="aPlay">&#9654; Play ${CONFIG.kidName}'s voice</button>` : ""}<div class="from">From ${CONFIG.kidName}</div></div>` : ""}
     <button class="close" id="mOk">${cb ? "Continue" : "Close"}</button>`);
-  if ($("aPlay")) $("aPlay").onclick = () => playAisha($("aPlay"), m);
+  if ($("aPlay")){ prepAisha($("aPlay"), m); $("aPlay").onclick = () => playAisha($("aPlay"), m); }
   $("mOk").onclick = () => { if (playing){ playing.pause(); playing = null; } cb ? cb() : closeSheet(); };
 }
 function showNote(n, cb){
