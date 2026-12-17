@@ -7,165 +7,193 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Doctorate Wizardry">
-<meta name="theme-color" content="#F4F0F8">
+<meta name="theme-color" content="#1D1A38">
 <title>Doctorate Wizardry</title>
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.svg">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;0,800;1,400&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#F4F0F8;--card:#FFFDFB;--ink:#2F2A3A;--soft:#857C90;--line:#E6DEEE;--purple:#5B4A8B;--purple-soft:#ECE6F6;--gold:#C8962E;--gold-soft:#FBF1DC;--pink:#D9718F;--pink-soft:#FBE6EC;--chip:#F1ECF6}
+:root{
+  --ink:#1D1A38; --ink-2:#2A2650; --dusk:#3B3570; --gilt:#D4AF5A; --gilt-soft:rgba(212,175,90,.35);
+  --moon:#F1EDF8; --wisteria:#AEA3D8; --ember:#E58AA8; --ember-ink:#5A2338;
+  --fell:"IM Fell English", Georgia, serif; --sans:"Alegreya Sans", system-ui, sans-serif;
+}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:Nunito,system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
-button{font-family:inherit;cursor:pointer;border:none;color:inherit}
+html,body{margin:0;height:100%;background:var(--ink);color:var(--moon);font-family:var(--sans);font-size:16px;overflow:hidden;-webkit-user-select:none;user-select:none}
+button{font-family:inherit;cursor:pointer;border:none;color:inherit;background:none}
+button:focus-visible,input:focus-visible{outline:2px solid var(--gilt);outline-offset:2px}
 input{font-family:inherit}
-.wrap{height:100%;display:flex;flex-direction:column;gap:12px;padding:max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
-header{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:10px 14px;display:flex;align-items:center;gap:12px}
-.logo{width:40px;height:40px;border-radius:12px;background:var(--purple-soft);display:flex;align-items:center;justify-content:center;flex:none;font-size:22px}
-.title h1{font-family:Fraunces,serif;font-weight:600;font-size:20px;margin:0;line-height:1.2}
-.title div{font-size:12.5px;color:var(--soft);white-space:nowrap}
-.chips{margin-left:auto;display:flex;gap:7px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
-.chip{background:var(--chip);border-radius:999px;padding:8px 12px;font-size:13px;font-weight:800;white-space:nowrap;border:1px solid var(--line)}
-.chip.visit{background:var(--purple-soft);color:var(--purple);border-color:#D8CDEB}
-.chip.count{background:var(--gold-soft);color:#8A6418;border-color:#EEDDB6}
-.chip.test{background:#FFE9E3;color:#B4463F;border-color:#F6C9BE;display:none}
-main{flex:1;min-height:0;display:grid;grid-template-columns:1.45fr 1fr;gap:12px}
-.mapbox{position:relative;border-radius:24px;overflow:hidden;background:#1B2440;min-height:0}
+.wrap{position:fixed;inset:0}
+main{position:absolute;inset:0}
+.mapbox{position:absolute;inset:0}
 #cv{width:100%;height:100%;display:block;touch-action:none}
-.hint{position:absolute;top:12px;left:12px;right:70px;max-width:max-content;background:rgba(255,253,251,.93);border-radius:999px;padding:7px 13px;font-size:12.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.zoom{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;gap:8px}
-.zoom button{width:40px;height:40px;border-radius:12px;background:rgba(255,253,251,.94);font-size:20px;font-weight:800}
-.back{position:absolute;top:12px;left:12px;background:rgba(255,253,251,.94);border-radius:999px;padding:9px 14px;font-size:14px;font-weight:800;display:none}
-.visit-cap{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);background:rgba(255,253,251,.93);border-radius:999px;padding:8px 16px;font-family:Fraunces,serif;font-size:16px;display:none;white-space:nowrap}
-body.visiting main{grid-template-columns:1fr}
-body.visiting .panel,body.visiting .hint{display:none}
+
+/* top bar: sits on the sky, no box */
+header{position:absolute;z-index:5;top:0;left:0;right:0;display:flex;align-items:flex-start;gap:18px;padding:max(16px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) 0 max(22px,env(safe-area-inset-left));pointer-events:none}
+header > *{pointer-events:auto}
+.title{background:rgba(29,26,56,.82);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--gilt-soft);border-radius:12px;padding:10px 16px 9px}
+.title h1{font-family:var(--fell);font-weight:400;font-size:30px;line-height:1;margin:0;color:var(--moon)}
+.title div{font-family:var(--fell);font-style:italic;font-size:15.5px;color:var(--wisteria);margin-top:3px}
+.logo{display:none}
+.chips{margin-left:auto;display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:62%}
+.chip{font-size:15px;font-weight:500;color:var(--moon);padding:6px 10px;border-radius:8px;white-space:nowrap;background:rgba(29,26,56,.82);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.chip.count{color:var(--gilt)}
+.chip.visit{display:none}
+#gearBtn{font-size:17px}
+.chip.test{display:none;background:rgba(120,30,50,.55);color:#FFD9E2;font-size:13px}
+
+/* hint + map controls */
+.hint{position:absolute;z-index:4;left:22px;bottom:max(20px,env(safe-area-inset-bottom));max-width:min(520px,calc(100% - 460px));background:rgba(29,26,56,.82);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid var(--gilt-soft);border-radius:10px;padding:9px 14px;font-size:15px;color:var(--moon);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.zoom{position:absolute;z-index:4;right:412px;bottom:max(20px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px}
+.zoom button{width:42px;height:42px;border-radius:10px;background:rgba(29,26,56,.82);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid var(--gilt-soft);color:var(--gilt);font-size:22px;line-height:1}
+.back{position:absolute;z-index:6;top:max(16px,env(safe-area-inset-top));left:22px;display:none;background:rgba(29,26,56,.82);border:1px solid var(--gilt-soft);color:var(--moon);border-radius:10px;padding:10px 16px;font-size:16px;font-weight:500}
+.visit-cap{position:absolute;z-index:4;bottom:max(24px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);font-family:var(--fell);font-style:italic;font-size:22px;color:var(--moon);text-shadow:0 2px 14px rgba(20,16,50,.8);display:none;white-space:nowrap}
+body.visiting header,body.visiting .panel,body.visiting .hint,body.visiting .zoom{display:none}
 body.visiting .back,body.visiting .visit-cap{display:block}
-.panel{overflow-y:auto;display:flex;flex-direction:column;gap:12px;min-height:0;padding-right:2px;-webkit-overflow-scrolling:touch}
-.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:16px}
-.card h2{font-family:Fraunces,serif;font-weight:600;font-size:19px;margin:0 0 4px}
-.muted{color:var(--soft);font-size:13px}
-.daily{background:var(--pink-soft);border-color:#F3D3DD;font-family:Fraunces,serif;font-size:16.5px;line-height:1.45;color:#7A3550}
-.daily small{display:block;font-family:Nunito,sans-serif;font-size:12px;color:#A8577A;margin-top:6px;font-weight:800}
-.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.btn{border-radius:16px;padding:14px 16px;font-size:15.5px;font-weight:800}
-.btn-purple{background:var(--purple);color:#fff}
-.btn-gold{background:var(--gold-soft);color:#7A5512;border:1.5px solid #EAD3A0}
-.btn-ghost{background:none;color:var(--pink);font-weight:800;font-size:14px;padding:8px 4px}
-.quick{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}
-.quick button{background:var(--purple-soft);color:var(--purple);border-radius:999px;padding:6px 10px;font-size:12.5px;font-weight:800}
-.lbl{font-size:13px;font-weight:800;margin:12px 0 6px}
-.txt{width:100%;font-size:15px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:#FAF7FC;color:var(--ink);-webkit-user-select:text;user-select:text}
-.touches{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.tc{display:flex;align-items:center;gap:10px;text-align:left;background:#FAF7FC;border:1.5px solid var(--line);border-radius:14px;padding:8px 10px}
-.tc .ic{width:38px;height:38px;border-radius:10px;background:#fff;flex:none;display:flex;align-items:center;justify-content:center;overflow:hidden}
-.tc .ic img{max-width:32px;max-height:32px}
-.tc small{display:block;font-size:10px;letter-spacing:.06em;color:var(--soft);font-weight:800}
-.tc b{font-family:Fraunces,serif;font-weight:600;font-size:14.5px}
-.tc.on{border-color:var(--purple);background:var(--purple-soft)}
-.cast{width:100%;margin-top:12px}
-.err{color:#B4463F;font-size:13px;margin-top:6px;display:none}
-.btn.big{padding:18px 12px;font-size:17px}
-.addmagic{background:var(--purple-soft);color:var(--purple);border-radius:999px;padding:6px 10px;font-size:12px;font-weight:800;flex:none}
-.placebar{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:var(--purple);color:#fff;border-radius:999px;padding:8px 8px 8px 16px;font-size:14px;font-weight:800;display:none;align-items:center;gap:10px;white-space:nowrap;box-shadow:0 4px 18px rgba(40,20,80,.3)}
-.placebar button{background:rgba(255,255,255,.2);color:#fff;border-radius:999px;padding:6px 12px;font-weight:800}
+.placebar{position:absolute;z-index:6;top:max(16px,env(safe-area-inset-top));left:50%;transform:translateX(calc(-50% - 190px));display:none;align-items:center;gap:12px;background:var(--gilt);color:var(--ink);border-radius:10px;padding:8px 8px 8px 16px;font-size:16px;font-weight:700;white-space:nowrap;box-shadow:0 6px 24px rgba(20,16,50,.45)}
+.placebar button{background:var(--ink);color:var(--gilt);border-radius:7px;padding:7px 12px;font-weight:700}
 body.placing .placebar{display:flex}
 body.placing .hint{display:none}
-.journal .row{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:10px;margin-top:8px;background:#FAF7FC}
-.journal .ic{width:32px;height:32px;border-radius:9px;background:#fff;flex:none;display:flex;align-items:center;justify-content:center;font-size:17px}
-.journal .ic img{max-width:26px;max-height:26px}
-.journal b{font-size:14px;display:block}
-.journal span{font-size:12px;color:var(--soft)}
-.overlay{position:fixed;inset:0;background:rgba(30,24,44,.45);display:none;align-items:center;justify-content:center;padding:24px;z-index:10}
+
+/* the spellbook panel */
+.panel{position:absolute;z-index:5;top:max(92px,calc(env(safe-area-inset-top) + 76px));right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));width:380px;display:flex;flex-direction:column;background:rgba(29,26,56,.9);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--gilt-soft);border-radius:18px;box-shadow:0 18px 50px rgba(12,10,30,.45);overflow:hidden}
+.panel::before{content:"";position:absolute;inset:5px;border:1px solid rgba(212,175,90,.14);border-radius:14px;pointer-events:none}
+.card{padding:0 24px}
+.daily{padding:24px 24px 18px;font-family:var(--fell);font-style:italic;font-size:21px;line-height:1.4;color:var(--moon)}
+.daily small{display:block;font-style:normal;font-size:15px;color:var(--gilt);margin-top:8px}
+.wins{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 24px}
+.win{border-radius:12px;padding:16px 10px 14px;text-align:center;line-height:1.15}
+.win .glyph{display:block;font-size:22px;letter-spacing:4px;margin-bottom:4px}
+.win b{display:block;font-family:var(--fell);font-weight:400;font-size:24px}
+.win span{display:block;font-size:13.5px;margin-top:3px;opacity:.75}
+.win.small{border:1px solid var(--gilt);color:var(--gilt)}
+.win.big{background:var(--gilt);color:var(--ink)}
+.win:active{transform:scale(.98)}
+.notes-link{display:block;margin:14px 24px 0;font-size:16px;color:var(--ember);text-align:left;padding:4px 0}
+.journal{flex:1;min-height:0;display:flex;flex-direction:column;margin-top:16px;border-top:1px solid var(--gilt-soft);padding:16px 0 0}
+.jhead{display:flex;justify-content:space-between;align-items:baseline;padding:0 24px 8px}
+.jhead h2{font-family:var(--fell);font-weight:400;font-size:25px;margin:0}
+.jhead span{font-size:14px;color:var(--wisteria)}
+#journal{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 24px 20px;flex:1}
+.srow{display:grid;grid-template-columns:30px 1fr auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid rgba(174,163,216,.16)}
+.srow .ic{width:30px;height:30px;display:flex;align-items:center;justify-content:center;color:var(--gilt);font-size:13px;letter-spacing:1px}
+.srow .ic img{max-width:28px;max-height:28px}
+.srow b{display:block;font-weight:500;font-size:16px;line-height:1.3;color:var(--moon)}
+.srow em{display:block;font-style:normal;font-size:13.5px;color:var(--wisteria);margin-top:2px}
+.addmagic{font-size:14px;color:var(--gilt);border:1px solid var(--gilt-soft);border-radius:8px;padding:5px 9px;white-space:nowrap}
+.empty{font-family:var(--fell);font-style:italic;font-size:17px;color:var(--wisteria);line-height:1.45;margin:6px 0}
+
+/* sheets */
+.overlay{position:fixed;inset:0;z-index:10;background:rgba(14,12,32,.62);display:none;align-items:center;justify-content:center;padding:24px}
 .overlay.show{display:flex}
-.sheet{background:var(--card);border-radius:26px;padding:24px;width:min(560px,100%);max-height:90%;overflow:auto;-webkit-user-select:text;user-select:text}
-.sheet h2{font-family:Fraunces,serif;font-weight:600;margin:0 0 12px;font-size:24px}
-.note-card{background:var(--pink-soft);border-radius:20px;padding:20px;font-family:Fraunces,serif;font-size:19px;line-height:1.5;color:#7A3550;margin-top:10px}
-.note-card.aisha{background:var(--gold-soft);color:#6E4C10}
-.note-card .from{font-family:Nunito,sans-serif;font-size:13px;margin-top:10px;font-weight:800;opacity:.8}
-.aisha-play{display:block;width:100%;margin-top:12px;background:#E9B949;color:#4A3208;border-radius:14px;padding:14px;font-family:Nunito,sans-serif;font-size:16px;font-weight:800}
-.close{background:none;color:var(--soft);font-size:15px;margin-top:14px;padding:8px;font-weight:800}
-.mlist{display:grid;gap:8px}
-.mlist button{background:#FAF7FC;border:1.5px solid var(--line);border-radius:14px;padding:13px 14px;font-size:15.5px;text-align:left;font-weight:700}
-.mlist button em{display:block;font-style:normal;color:var(--soft);font-size:12.5px;font-weight:600;margin-top:2px}
-.mlist button:disabled{opacity:.45}
-.nl .item{border-bottom:1px solid var(--line);padding:12px 0}
+.sheet{position:relative;background:var(--ink);color:var(--moon);border:1px solid var(--gilt-soft);border-radius:18px;padding:30px 30px 22px;width:min(580px,100%);max-height:90%;overflow:auto;-webkit-user-select:text;user-select:text;box-shadow:0 30px 80px rgba(8,6,24,.6)}
+.sheet h2{font-family:var(--fell);font-weight:400;font-size:34px;line-height:1.1;margin:2px 0 16px}
+.sheet .muted{font-family:var(--fell);font-style:italic;font-size:17px;color:var(--gilt)}
+.muted{color:var(--wisteria);font-size:15px}
+.note-card{margin-top:12px;padding:18px 20px;border-radius:12px;background:var(--ink-2);font-family:var(--fell);font-size:21px;line-height:1.45;color:var(--moon)}
+.note-card .from{font-family:var(--sans);font-size:14.5px;color:var(--gilt);margin-top:10px}
+.note-card.aisha{background:rgba(229,138,168,.14);border:1px solid rgba(229,138,168,.35)}
+.note-card.aisha .from{color:var(--ember)}
+.aisha-play{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:14px;background:var(--ember);color:var(--ember-ink);border-radius:10px;padding:14px;font-family:var(--sans);font-size:17px;font-weight:700}
+.close{display:block;margin:18px 0 0 auto;color:var(--wisteria);font-size:16px;padding:8px 4px}
+.lbl{font-size:15px;font-weight:500;color:var(--moon);margin:18px 0 8px}
+.lbl .muted{font-size:14px}
+.txt{width:100%;font-size:17px;padding:13px 15px;border-radius:10px;border:1px solid var(--gilt-soft);background:var(--ink-2);color:var(--moon);-webkit-user-select:text;user-select:text}
+.txt::placeholder{color:rgba(174,163,216,.7)}
+.quick{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.quick button{border:1px solid rgba(174,163,216,.35);color:var(--wisteria);border-radius:8px;padding:6px 10px;font-size:14px}
+.touches{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tc{display:flex;align-items:center;gap:10px;text-align:left;border:1px solid rgba(174,163,216,.22);border-radius:10px;padding:8px 10px;color:var(--moon)}
+.tc .ic{width:38px;height:38px;flex:none;display:flex;align-items:center;justify-content:center}
+.tc .ic img{max-width:34px;max-height:34px}
+.tc small{display:block;font-style:italic;font-family:var(--fell);font-size:14px;color:var(--wisteria)}
+.tc b{display:block;font-weight:500;font-size:15.5px}
+.tc.on{border-color:var(--gilt);background:rgba(212,175,90,.14)}
+.btn{border-radius:10px;padding:15px 16px;font-size:17px;font-weight:700}
+.btn-purple{background:var(--gilt);color:var(--ink)}
+.btn-gold{border:1px solid var(--gilt);color:var(--gilt)}
+.err{color:var(--ember);font-size:14px;margin-top:6px;display:none}
+.nl .item{border-bottom:1px solid rgba(174,163,216,.16);padding:14px 0}
 .nl .item:last-child{border:none}
-.nl .when{font-size:12px;color:var(--soft);font-weight:800}
-.nl .t{font-family:Fraunces,serif;font-size:17px;line-height:1.45;margin-top:3px}
-.form label{display:block;font-size:13px;color:var(--soft);margin:12px 0 5px;font-weight:800}
-.form .danger{background:none;color:#B4463F;font-weight:800;font-size:14px;margin-top:14px;padding:8px 0;display:block}
-.focus{position:fixed;inset:0;background:#221C33;color:#F1EDF7;display:none;flex-direction:column;align-items:center;justify-content:center;z-index:20;gap:18px}
-.focus.show{display:flex}
-.ring{position:relative;width:min(56vh,56vw);height:min(56vh,56vw)}
-.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
-.ring .time{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:Fraunces,serif;font-size:clamp(48px,9vh,88px)}
-.ring .time small{font-family:Nunito,sans-serif;font-size:16px;opacity:.7;margin-top:6px}
-.focus .row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
-.focus button{background:rgba(255,255,255,.12);color:#F1EDF7;border-radius:16px;padding:14px 22px;font-size:16px;font-weight:800}
-.breathe{animation:breathe 6s ease-in-out infinite}
-@keyframes breathe{0%,100%{opacity:.55}50%{opacity:1}}
-.lock{position:fixed;inset:0;z-index:40;background:radial-gradient(circle at 50% 30%,#3A2F5C,#16122A);display:none;align-items:center;justify-content:center;padding:24px}
+.nl .when{font-size:14px;color:var(--gilt)}
+.nl .t{font-family:var(--fell);font-size:19px;line-height:1.45;margin-top:4px}
+.form label{display:block;font-size:14.5px;color:var(--wisteria);margin:14px 0 6px}
+.form .danger{display:block;color:var(--ember);font-size:15px;margin-top:16px;padding:6px 0;text-align:left}
+
+/* lock */
+.lock{position:fixed;inset:0;z-index:40;background:radial-gradient(ellipse at 50% 25%,#3B3570 0%,#1D1A38 55%,#12102A 100%);display:none;align-items:center;justify-content:center;padding:24px}
 .lock.show{display:flex}
-.lock .box{background:var(--card);border-radius:26px;padding:28px;width:min(440px,100%);text-align:center}
-.lock h2{font-family:Fraunces,serif;font-weight:600;font-size:26px;margin:4px 0 6px}
-.lock .txt{text-align:center;margin-top:14px}
-.heart{position:fixed;bottom:-40px;font-size:28px;color:var(--pink);pointer-events:none;z-index:30;animation:floatUp 3.2s ease-out forwards}
-.spark{position:fixed;bottom:-40px;font-size:22px;color:#E9C46A;pointer-events:none;z-index:30;animation:floatUp 3.2s ease-out forwards}
+.lock .box{width:min(420px,100%);text-align:center}
+.lock .sigil{font-size:30px;color:var(--gilt);letter-spacing:10px}
+.lock h2{font-family:var(--fell);font-weight:400;font-size:46px;line-height:1.05;margin:14px 0 8px}
+.lock .muted{font-family:var(--fell);font-style:italic;font-size:19px}
+.lock .txt{text-align:center;margin-top:26px;font-size:19px;letter-spacing:2px;background:transparent;border:none;border-bottom:1px solid var(--gilt);border-radius:0}
+.lock .btn{width:100%;margin-top:18px}
+
+.heart,.spark{position:fixed;bottom:-40px;pointer-events:none;z-index:30;animation:floatUp 3.2s ease-out forwards}
+.heart{color:var(--ember);font-size:28px}
+.spark{color:var(--gilt);font-size:22px}
 @keyframes floatUp{0%{transform:translateY(0) scale(.6);opacity:0}15%{opacity:1}100%{transform:translateY(-105vh) scale(1.2);opacity:0}}
-@media (orientation:portrait){main{grid-template-columns:1fr;grid-template-rows:50% 1fr}}
-@media (prefers-reduced-motion:reduce){.breathe,.heart,.spark{animation:none}}
+
+@media (orientation:portrait), (max-width:820px){
+  .panel{top:auto;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));width:auto;height:44%}
+  .zoom{right:20px;bottom:calc(44% + 30px)}
+  .hint{bottom:calc(44% + 30px);max-width:calc(100% - 110px)}
+  .placebar{transform:translateX(-50%)}
+  .chips{max-width:none}
+  .title h1{font-size:24px}
+}
+@media (prefers-reduced-motion:reduce){.heart,.spark{animation:none;display:none}}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header>
-    <div class="logo">&#10022;</div>
-    <div class="title"><h1>Doctorate Wizardry</h1><div id="tagline">Every small step clears the mist</div></div>
-    <div class="chips">
-      <button class="chip test" id="testWins">+5 small</button>
-      <button class="chip test" id="testMile">+big</button>
-      <button class="chip test" id="testClear">Clear all mist</button>
-      <button class="chip test" id="testReset">Reset</button>
-      <button class="chip visit" id="visitBtn">Visit the academy</button>
-      <div class="chip" id="timeChip">-</div>
-      <div class="chip" id="daysChip">-</div>
-      <div class="chip count" id="countChip">-</div>
-      <button class="chip" id="gearBtn" aria-label="Settings">&#9881;</button>
-    </div>
-  </header>
   <main>
     <div class="mapbox" id="mapbox">
-      <canvas id="cv"></canvas>
+      <canvas id="cv" aria-label="Map of the academy"></canvas>
       <div class="hint" id="hint">Drag to look around. Tap anything to see what it is.</div>
-      <div class="zoom"><button id="zin">+</button><button id="zout">&minus;</button></div>
-      <button class="back" id="backBtn">&larr; Back</button>
-      <div class="placebar" id="placebar"><span id="placeText"></span><button id="placeCancel">Cancel</button></div>
+      <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">&minus;</button></div>
+      <button class="back" id="backBtn">&larr; Back to the spellbook</button>
       <div class="visit-cap" id="visitCap"></div>
+      <div class="placebar" id="placebar"><span id="placeText"></span><button id="placeCancel">Cancel</button></div>
     </div>
-    <div class="panel">
-      <div class="card daily" id="daily"></div>
-      <div class="card">
-        <div class="row2">
-          <button class="btn btn-purple big" id="smallBtn">&#10022; Small win</button>
-          <button class="btn btn-gold big" id="bigBtn">&#10022;&#10022; Big win</button>
-        </div>
-        <button class="btn-ghost" id="notesBtn">&#9825; Notes from Akmal</button>
+    <header>
+      <div class="logo"></div>
+      <div class="title"><h1>Doctorate Wizardry</h1><div id="tagline">Every small step clears the mist</div></div>
+      <div class="chips">
+        <button class="chip test" id="testWins">+5 small</button>
+        <button class="chip test" id="testMile">+big</button>
+        <button class="chip test" id="testClear">Clear all mist</button>
+        <button class="chip test" id="testReset">Reset</button>
+        <div class="chip" id="timeChip">-</div>
+        <div class="chip" id="daysChip">-</div>
+        <div class="chip count" id="countChip">-</div>
+        <button class="chip" id="gearBtn" aria-label="Settings">&#9881;</button>
       </div>
-      <div class="card journal">
-        <div style="display:flex;justify-content:space-between;align-items:baseline"><h2>Scrolls</h2><span class="muted" id="jCount"></span></div>
+    </header>
+    <aside class="panel">
+      <div class="daily" id="daily"></div>
+      <div class="wins">
+        <button class="win small" id="smallBtn"><span class="glyph">&#10022;</span><b>Small win</b><span>clears a patch</span></button>
+        <button class="win big" id="bigBtn"><span class="glyph">&#10022;&#10022;</span><b>Big win</b><span>clears a stretch</span></button>
+      </div>
+      <button class="notes-link" id="notesBtn">&#9825; Notes from Akmal</button>
+      <button class="notes-link" id="visitBtn" style="margin-top:2px;color:var(--wisteria)">Walk the grounds with Ayah and Aisha</button>
+      <div class="journal">
+        <div class="jhead"><h2>Scrolls</h2><span id="jCount"></span></div>
         <div id="journal"></div>
       </div>
-    </div>
+    </aside>
   </main>
 </div>
-
 <div class="overlay" id="overlay"><div class="sheet" id="sheet"></div></div>
 <div class="lock" id="lock"><div class="box">
-  <div style="font-size:34px">&#10022;</div>
+  <div class="sigil">&#10022;&#10022;&#10022;</div>
   <h2>Doctorate Wizardry</h2>
-  <div class="muted">Enter the family password to open the academy.</div>
-  <input class="txt" id="pwIn" type="password" autocomplete="current-password" placeholder="Family password">
-  <div class="err" id="pwErr">That's not it. Try again.</div>
-  <button class="btn btn-purple" style="width:100%;margin-top:12px" id="pwBtn">Open</button>
+  <div class="muted">Speak the family password to enter.</div>
+  <input class="txt" id="pwIn" type="password" autocomplete="current-password" placeholder="Family password" aria-label="Family password">
+  <div class="err" id="pwErr">That's not the password. Try again.</div>
+  <button class="btn btn-purple" id="pwBtn">Enter the academy</button>
 </div></div>
 
 <script src="wiz/meta.js"></script>
@@ -180,14 +208,14 @@ const CONFIG = {
   bigWins: ["Finished a chapter draft", "Supervisor approved a chapter", "Submitted a paper", "Presented my work", "Finished my analysis"]
 };
 const TOUCHES = [
-  { id:"candle",     tag:"GENTLE STEP",     name:"Floating Candle" },
-  { id:"toadstool",  tag:"COZY PAUSE",      name:"Toadstool Ring" },
-  { id:"moonflower", tag:"CALM FOCUS",      name:"Moonflowers" },
-  { id:"lantern",    tag:"STEADY FLOW",     name:"Little Lantern" },
-  { id:"wildflower", tag:"SWEET PROGRESS",  name:"Wildflowers" },
-  { id:"brazier",    tag:"DEEP WORK",       name:"Fire Basket" },
-  { id:"stone",      tag:"RESILIENT CLIMB", name:"Standing Stone" },
-  { id:"candelabra", tag:"TRIUMPH",         name:"Starlight Candles" }
+  { id:"candle",     tag:"Gentle step",     name:"Floating Candle" },
+  { id:"toadstool",  tag:"Cozy pause",      name:"Toadstool Ring" },
+  { id:"moonflower", tag:"Calm focus",      name:"Moonflowers" },
+  { id:"lantern",    tag:"Steady flow",     name:"Little Lantern" },
+  { id:"wildflower", tag:"Sweet progress",  name:"Wildflowers" },
+  { id:"brazier",    tag:"Deep work",       name:"Fire Basket" },
+  { id:"stone",      tag:"Resilient climb", name:"Standing Stone" },
+  { id:"candelabra", tag:"Triumph",         name:"Starlight Candles" }
 ];
 const MILESTONES = [
   { id:"chapter",   name:"Finished a chapter draft",            repeat:true },
@@ -301,7 +329,13 @@ function exploredBounds(){
     [[x,y,0],[x+1,y,0],[x,y+1,0],[x+1,y+1,0],[x+0.5,y+0.5,h+0.3]].forEach(([a,b,z]) => { const [px,py] = mapPt(a,b,z); x0=Math.min(x0,px); y0=Math.min(y0,py); x1=Math.max(x1,px); y1=Math.max(y1,py); }); });
   const m = U*1.4; return { x0:x0-m, y0:y0-m, x1:x1+m, y1:y1+m*1.4 };
 }
-function minScale(){ const b = BB || exploredBounds(); return Math.max(Math.min(W/(b.x1-b.x0), H/(b.y1-b.y0)), Math.min(W/2300, H/1780)*0.97); }
+function insets(){
+  if (document.body.classList.contains("visiting")) return { r:0, t:0, b:0 };
+  const portrait = W < 820 || H > W;
+  return portrait ? { r:0, t:90, b:H*0.44+16 } : { r:410, t:92, b:10 };
+}
+function avail(){ const i = insets(); return { w: Math.max(200, W - i.r), h: Math.max(200, H - i.t - i.b), cx: (W - i.r)/2, cy: i.t + (H - i.t - i.b)/2 }; }
+function minScale(){ const b = BB || exploredBounds(), a = avail(); return Math.max(Math.min(a.w/(b.x1-b.x0), a.h/(b.y1-b.y0)), Math.min(a.w/2300, a.h/1780)*0.97); }
 const maxScale = () => Math.max(minScale()*1.05, 1.5);
 function resize(){
   const r = cv.getBoundingClientRect(); DPR = Math.min(2, window.devicePixelRatio||1);
@@ -310,12 +344,12 @@ function resize(){
 function layoutView(){
   BB = exploredBounds();
   view.s = Math.max(minScale(), Math.min(maxScale(), view.s));
-  const hw = W/2/view.s, hh = H/2/view.s;
-  const clamp = (v,a,b) => a > b ? (a+b)/2 : Math.max(a, Math.min(b, v));
+  const a = avail(), hw = a.w/2/view.s, hh = a.h/2/view.s;
+  const clamp = (v,lo,hi) => lo > hi ? (lo+hi)/2 : Math.max(lo, Math.min(hi, v));
   view.cx = clamp(view.cx, BB.x0+hw, BB.x1-hw); view.cy = clamp(view.cy, BB.y0+hh, BB.y1-hh);
 }
-const toScreen = (mx,my) => [W/2 + (mx-view.cx)*view.s, H/2 + (my-view.cy)*view.s];
-const toMap = (sx,sy) => [(sx-W/2)/view.s + view.cx, (sy-H/2)/view.s + view.cy];
+const toScreen = (mx,my) => { const a = avail(); return [a.cx + (mx-view.cx)*view.s, a.cy + (my-view.cy)*view.s]; };
+const toMap = (sx,sy) => { const a = avail(); return [(sx-a.cx)/view.s + view.cx, (sy-a.cy)/view.s + view.cy]; };
 function panTo(mx,my){ view.tcx = mx; view.tcy = my; }
 function fitExplored(){ BB = exploredBounds(); view.s = minScale(); view.cx = (BB.x0+BB.x1)/2; view.cy = (BB.y0+BB.y1)/2; layoutView(); }
 
@@ -582,9 +616,9 @@ function frame(now){
   // labels on discovered monuments
   if (!visiting) MONUMENTS.forEach(m => { if (!state.seenMonuments.includes(m.id) || !SECRET) return;
     const [mx,my] = mapPt(m.at[0],m.at[1],m.at[2]), [sx,sy] = toScreen(mx,my); const title = SECRET.monuments[m.id]?.title || m.id;
-    c.font = `800 ${view.s>0.9?13:11.5}px Nunito, sans-serif`; const tw = c.measureText(title).width + 22;
-    c.fillStyle = "rgba(255,253,251,.92)"; c.beginPath(); if (c.roundRect) c.roundRect(sx-tw/2, sy-24, tw, 20, 10); else c.rect(sx-tw/2, sy-24, tw, 20); c.fill();
-    c.fillStyle = "#5B4A8B"; c.textAlign = "center"; c.fillText("✦ " + title, sx, sy-10); });
+    c.font = `${view.s>0.9?17:15}px "IM Fell English", Georgia, serif`; const tw = c.measureText(title).width + 24;
+    c.fillStyle = "rgba(29,26,56,.86)"; c.strokeStyle = "rgba(212,175,90,.6)"; c.lineWidth = 1; c.beginPath(); if (c.roundRect) c.roundRect(sx-tw/2, sy-28, tw, 25, 7); else c.rect(sx-tw/2, sy-28, tw, 25); c.fill(); c.stroke();
+    c.fillStyle = "#F1EDF8"; c.textAlign = "center"; c.fillText(title, sx, sy-10); });
   if (P.tint){ c.fillStyle = P.tint; c.fillRect(0,0,W,H); }
   requestAnimationFrame(frame);
 }
@@ -722,9 +756,9 @@ $("overlay").addEventListener("click", e => { if (e.target.id==="overlay") close
 /* ---------- Render panel ---------- */
 function renderJournal(){
   const list = state.wins.map((w,i) => ({...w, i})).reverse();
-  $("jCount").textContent = `${list.length} ${list.length===1?"scroll":"scrolls"}`;
-  $("journal").innerHTML = list.length ? list.slice(0,80).map(w => `<div class="row"><span class="ic">${w.touch ? `<img src="wiz/t_${w.touch}.png" alt="">` : "&#128220;"}</span><div style="flex:1;min-width:0"><b>${esc(w.text || (w.size==="big"?"A big win":"A small win"))}</b><span>${w.size==="big" ? "&#10022;&#10022; Big win" : "&#10022; Small win"} · ${fmtDate(w.date)}${w.touch ? " · " + touchName(w.touch) : ""}</span></div>${w.touch ? "" : `<button class="addmagic" data-i="${w.i}">+ Magic</button>`}</div>`).join("")
-    : `<p class="muted" style="margin-top:10px">Your scrolls will collect here. Tap a win button to write your first one.</p>`;
+  $("jCount").textContent = list.length ? `${list.length} ${list.length===1?"scroll":"scrolls"}` : "";
+  $("journal").innerHTML = list.length ? list.slice(0,120).map(w => `<div class="srow"><span class="ic">${w.touch ? `<img src="wiz/t_${w.touch}.png" alt="${touchName(w.touch)}">` : (w.size==="big" ? "&#10022;&#10022;" : "&#10022;")}</span><div><b>${esc(w.text || (w.size==="big"?"A big win":"A small win"))}</b><em>${w.size==="big" ? "Big win" : "Small win"}, ${fmtDate(w.date)}</em></div>${w.touch ? "" : `<button class="addmagic" data-i="${w.i}">Add magic</button>`}</div>`).join("")
+    : `<p class="empty">Every win you log becomes a scroll here. Start with something small.</p>`;
   document.querySelectorAll(".addmagic").forEach(b => b.onclick = () => pickMagic(+b.dataset.i));
 }
 function pickMagic(wi){
