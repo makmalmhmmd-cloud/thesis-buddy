@@ -11,7 +11,9 @@
 <title>Doctorate Wizardry</title>
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.svg">
-<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;0,800;1,400&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link rel="preload" as="image" href="wiz/idpass.webp" type="image/webp">
 <style>
 :root{
   --ink:#1D1A38; --ink-2:#2A2650; --dusk:#3B3570; --gilt:#D4AF5A; --gilt-soft:rgba(212,175,90,.35);
@@ -120,6 +122,18 @@ body.placing .hint{display:none}
 .form label{display:block;font-size:14.5px;color:var(--wisteria);margin:14px 0 6px}
 .form .danger{display:block;color:var(--ember);font-size:15px;margin-top:16px;padding:6px 0;text-align:left}
 
+/* welcome loader */
+.loader{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:24px;background:radial-gradient(ellipse at 50% 30%,#3B3570 0%,#1D1A38 55%,#12102A 100%);color:#F1EDF8;transition:opacity .7s ease, visibility .7s}
+.loader.done{opacity:0;visibility:hidden}
+.loader .welcome{font-family:var(--fell);font-style:italic;font-size:22px;color:#AEA3D8}
+.loader h1{font-family:var(--fell);font-weight:400;font-size:clamp(40px,7vw,64px);line-height:1.05;margin:6px 0 34px;color:#F1EDF8}
+.loader .orbit{position:relative;width:76px;height:76px;animation:orbit 2.4s linear infinite}
+.loader .orbit i{position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px;font-style:normal;color:#D4AF5A;font-size:12px;line-height:10px}
+.loader .core{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#D4AF5A;font-size:26px;animation:orbit 2.4s linear infinite reverse}
+.loader .status{margin-top:28px;font-family:var(--fell);font-style:italic;font-size:18px;color:#AEA3D8;min-height:24px}
+@keyframes orbit{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.loader .orbit,.loader .core{animation:none}}
+
 /* lock */
 .lock{position:fixed;inset:0;z-index:40;background:radial-gradient(ellipse at 50% 25%,#3B3570 0%,#1D1A38 55%,#12102A 100%);display:none;align-items:center;justify-content:center;padding:24px}
 .lock.show{display:flex}
@@ -147,6 +161,15 @@ body.placing .hint{display:none}
 </style>
 </head>
 <body>
+<div class="loader" id="loader" role="status" aria-live="polite">
+  <div class="welcome">Welcome to</div>
+  <h1>Doctorate Wizardry</h1>
+  <div style="position:relative">
+    <div class="orbit"><i style="transform:rotate(0deg) translateY(-32px)">&#10022;</i><i style="transform:rotate(45deg) translateY(-32px)">&#10022;</i><i style="transform:rotate(90deg) translateY(-32px)">&#10022;</i><i style="transform:rotate(135deg) translateY(-32px)">&#10022;</i><i style="transform:rotate(180deg) translateY(-32px)">&#10022;</i><i style="transform:rotate(225deg) translateY(-32px)">&#10022;</i><i style="transform:rotate(270deg) translateY(-32px)">&#10022;</i><i style="transform:rotate(315deg) translateY(-32px)">&#10022;</i></div>
+    <div class="core">&#10022;</div>
+  </div>
+  <div class="status" id="loadStatus">Unrolling the map...</div>
+</div>
 <div class="wrap">
   <main>
     <div class="mapbox" id="mapbox">
@@ -308,6 +331,7 @@ async function tryStored(){
     }
   } catch(e){ SECRET = null; }
   if (!SECRET){ let pw = null; try { pw = localStorage.getItem("wizardry.pw"); } catch(e){} if (pw) SECRET = await unlock(pw); }
+  unlockDone = true; maybeHideLoader();
   if (!SECRET){ $("lock").classList.add("show"); setTimeout(() => $("pwIn").focus(), 100); }
   else afterUnlock();
 }
@@ -322,9 +346,9 @@ $("pwIn").addEventListener("keydown", e => { if (e.key==="Enter") $("pwBtn").cli
 let welcomed = false;
 function afterUnlock(){
   renderPanel();
-  setTimeout(() => { Object.values(SECRET.monuments || {}).forEach(m => { if (m.audio) audioUrl(m).catch(() => {}); }); }, 200);
+  setTimeout(() => { Object.values(SECRET.monuments || {}).forEach(m => { if (m.audio) audioUrl(m).catch(() => {}); }); }, 1500);
   let seen = false; try { seen = localStorage.getItem("wizardry.welcomed")==="1"; } catch(e){}
-  if (!seen && !welcomed){ welcomed = true; try { localStorage.setItem("wizardry.welcomed","1"); } catch(e){} setTimeout(() => showMonument("gatehouse", true), 600); }
+  if (!seen && !welcomed){ welcomed = true; try { localStorage.setItem("wizardry.welcomed","1"); } catch(e){} setTimeout(() => showMonument("gatehouse", true), 1300); }
 }
 
 /* ---------- Images ---------- */
@@ -598,7 +622,7 @@ function frame(now){
   const P = forcePeriod || period(), night = P.night;
   const g = c.createLinearGradient(0,0,0,H); g.addColorStop(0,P.sky[0]); g.addColorStop(1,P.sky[1]); c.fillStyle = g; c.fillRect(0,0,W,H);
   if (night) stars.forEach(s => { c.globalAlpha = 0.35+0.65*Math.abs(Math.sin(now/1500+s.p)); circ(c,s.x*W,s.y*H,s.r,"#fff"); }), c.globalAlpha = 1;
-  const map = night ? IMG.night : IMG.day;
+  const map = (night ? IMG.night : IMG.day) || IMG.day || IMG.night;
   if (map){ const [x0,y0] = toScreen(0,0); c.drawImage(map, x0, y0, 2400*view.s, 1860*view.s); }
   // touches
   const items = state.touches.map(t => ({ t, d: t.ox + t.oy + cx(t.cell) + cy(t.cell) })).sort((a,b) => a.d-b.d);
@@ -843,7 +867,21 @@ const sparkles = big => floaters("spark","✦",big?22:10);
 
 /* ---------- Boot ---------- */
 renderPanel(); resize(); fitExplored();
-Promise.all([loadImg("id","wiz/idpass.png").then(() => { fogDirty = true; }), loadImg("day","wiz/map_day.webp"), loadImg("night","wiz/map_night.webp"), ...TOUCHES.map(t => loadImg(t.id, `wiz/t_${t.id}.png`))]).then(() => {});
+const firstMap = (forcePeriod || period()).night ? "night" : "day";
+const statusLines = ["Unrolling the map...","Lifting the mist...","Lighting the lanterns..."]; let statusI = 0;
+const statusT = setInterval(() => { statusI = (statusI+1) % statusLines.length; const el = $("loadStatus"); if (el) el.textContent = statusLines[statusI]; }, 1400);
+let mapReady = false, unlockDone = false;
+const LOAD_T0 = performance.now();
+function maybeHideLoader(){
+  if (!mapReady || !unlockDone) return;
+  const wait = 1400 - (performance.now() - LOAD_T0); if (wait > 0){ setTimeout(maybeHideLoader, wait); return; }
+  clearInterval(statusT); $("loader").classList.add("done"); setTimeout(() => { const l = $("loader"); if (l) l.remove(); }, 900);
+}
+Promise.all([loadImg("id","wiz/idpass.webp").then(() => { fogDirty = true; }), loadImg(firstMap, `wiz/map_${firstMap}.webp`)]).then(() => {
+  getFog(firstMap === "night"); dirty = true;
+  requestAnimationFrame(() => requestAnimationFrame(() => { mapReady = true; maybeHideLoader(); }));
+  setTimeout(() => { loadImg(firstMap==="night"?"day":"night", `wiz/map_${firstMap==="night"?"day":"night"}.webp`); TOUCHES.forEach(t => loadImg(t.id, `wiz/t_${t.id}.png`).then(() => { dirty = true; })); }, 300);
+});
 requestAnimationFrame(frame);
 setInterval(renderHeader, 30000);
 tryStored();
