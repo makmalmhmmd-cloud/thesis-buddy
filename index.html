@@ -261,19 +261,20 @@ const cfg = () => Object.assign({}, CONFIG, state.settings || {});
 let SECRET = null, WKEY = null; const AUDIO = {};
 async function audioUrl(m){
   if (AUDIO[m.audio]) return AUDIO[m.audio];
-  const buf = new Uint8Array(await (await fetch(m.audio)).arrayBuffer());
+  const res = await fetch(m.audio + "?v=" + encodeURIComponent(window.WIZ_SECRET.salt.slice(0,8))); if (!res.ok) throw new Error("fetch " + res.status);
+  const buf = new Uint8Array(await res.arrayBuffer());
   const pt = await crypto.subtle.decrypt({ name:"AES-GCM", iv: buf.slice(0,12) }, WKEY, buf.slice(12));
   return AUDIO[m.audio] = URL.createObjectURL(new Blob([pt], { type: m.audioType || "audio/mp4" }));
 }
 let playing = null;
 function prepAisha(btn, m){
-  btn.dataset.state = "loading"; btn.innerHTML = "&#9835; Getting Aisha's voice ready...";
-  audioUrl(m).then(url => { btn.dataset.url = url; btn.dataset.state = "ready"; btn.innerHTML = "&#9654; Play " + CONFIG.kidName + "'s voice"; })
+  btn.dataset.state = "loading"; btn.innerHTML = "&#9654; Play " + CONFIG.kidName + "'s voice";
+  audioUrl(m).then(url => { btn.dataset.url = url; btn.dataset.state = "ready"; btn.innerHTML = btn.dataset.wantPlay ? "&#9654; Ready, tap to play" : "&#9654; Play " + CONFIG.kidName + "'s voice"; })
     .catch(() => { btn.dataset.state = "error"; btn.innerHTML = "Couldn't load the voice clip. Tap to try again"; });
 }
 function playAisha(btn, m){
   if (btn.dataset.state === "error"){ prepAisha(btn, m); return; }
-  if (btn.dataset.state !== "ready") return;
+  if (btn.dataset.state !== "ready"){ btn.innerHTML = "&#9835; One moment..."; btn.dataset.wantPlay = "1"; return; }
   if (playing){ playing.pause(); playing = null; }
   const a = new Audio(btn.dataset.url); playing = a;
   a.onended = () => { btn.innerHTML = "&#9654; Play again"; };
@@ -321,6 +322,7 @@ $("pwIn").addEventListener("keydown", e => { if (e.key==="Enter") $("pwBtn").cli
 let welcomed = false;
 function afterUnlock(){
   renderPanel();
+  setTimeout(() => { Object.values(SECRET.monuments || {}).forEach(m => { if (m.audio) audioUrl(m).catch(() => {}); }); }, 200);
   let seen = false; try { seen = localStorage.getItem("wizardry.welcomed")==="1"; } catch(e){}
   if (!seen && !welcomed){ welcomed = true; try { localStorage.setItem("wizardry.welcomed","1"); } catch(e){} setTimeout(() => showMonument("gatehouse", true), 600); }
 }
