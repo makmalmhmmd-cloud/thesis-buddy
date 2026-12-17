@@ -326,8 +326,8 @@ async function audioUrl(m){
 }
 let playing = null;
 function prepAisha(btn, m){
-  btn.dataset.state = "loading"; btn.innerHTML = "&#9654; Play " + CONFIG.kidName + "'s voice";
-  audioUrl(m).then(url => { btn.dataset.url = url; btn.dataset.state = "ready"; btn.innerHTML = btn.dataset.wantPlay ? "&#9654; Ready, tap to play" : "&#9654; Play " + CONFIG.kidName + "'s voice"; })
+  btn.dataset.state = "loading"; btn.innerHTML = "&#9654; " + (btn.dataset.label || "Play " + CONFIG.kidName + "'s voice");
+  audioUrl(m).then(url => { btn.dataset.url = url; btn.dataset.state = "ready"; btn.innerHTML = btn.dataset.wantPlay ? "&#9654; Ready, tap to play" : "&#9654; " + (btn.dataset.label || "Play " + CONFIG.kidName + "'s voice"); })
     .catch(() => { btn.dataset.state = "error"; btn.innerHTML = "Couldn't load the voice clip. Tap to try again"; });
 }
 function playAisha(btn, m){
@@ -381,7 +381,7 @@ $("pwIn").addEventListener("keydown", e => { if (e.key==="Enter") $("pwBtn").cli
 let welcomed = false;
 function afterUnlock(){
   renderPanel();
-  setTimeout(() => { Object.values(SECRET.monuments || {}).forEach(m => { if (m.audio) audioUrl(m).catch(() => {}); }); }, 1500);
+  setTimeout(() => { [...Object.values(SECRET.monuments || {}), ...Object.values(SECRET.extras || {})].forEach(m => { if (m.audio) audioUrl(m).catch(() => {}); }); }, 1500);
   if (!state.setupDone) showSetup(); else maybeWelcome();
 }
 function showSetup(){
@@ -400,7 +400,7 @@ function showSetup(){
   };
 }
 function showGuide(first){
-  const h = CONFIG.herName, me = CONFIG.fromName, kid = CONFIG.kidName;
+  const h = CONFIG.herName, me = CONFIG.fromName, kid = CONFIG.kidName, X = (SECRET && SECRET.extras) || {};
   $("guidePaper").innerHTML = `<h2>Doctorate Wizardry</h2>
     <p class="lead">${first ? `Welcome, ${h}. ` : ""}This academy is yours. It's hidden under mist, and your thesis is what clears it.</p>
     <h3>Log your wins</h3>
@@ -418,9 +418,11 @@ function showGuide(first){
     <h3>Walk the grounds</h3>
     <p>Whenever you need a break, take a walk with the three of us around everything you've uncovered.</p>
     <p class="sign">I'm with you the whole way. ${me}</p>
+    ${X.goodluck ? `<button class="aisha-play" id="gPlay" style="font-family:var(--sans)"></button>` : ""}
     <button class="btn btn-gold" id="guideGo">${first ? "Begin exploring" : "Back to the map"}</button>`;
   $("guidePaper").scrollTop = 0; $("guide").classList.add("show");
-  $("guideGo").onclick = () => { $("guide").classList.remove("show"); if (first) maybeWelcome(); };
+  if ($("gPlay")){ const b = $("gPlay"); b.dataset.label = `${kid} has something to say`; prepAisha(b, X.goodluck); b.onclick = () => playAisha(b, X.goodluck); }
+  $("guideGo").onclick = () => { if (playing){ playing.pause(); playing = null; } $("guide").classList.remove("show"); if (first) maybeWelcome(); };
 }
 $("guideBtn").onclick = () => showGuide(false);
 function maybeWelcome(){
@@ -871,9 +873,10 @@ function showMonument(id, isNew, cb){
   if (isNew){ sparkles(true); const mm = MONUMENTS.find(x => x.id===id); const [ax,ay] = mapPt(mm.at[0],mm.at[1],mm.at[2]*0.5); panTo(ax,ay); }
   openSheet(`<div class="muted">${isNew ? "&#10022; You discovered" : "&#10022;"}</div><h2>${esc(m.title)}</h2>
     <div class="note-card">${esc(m.akmal)}<div class="from">Love, ${CONFIG.fromName}</div></div>
-    ${m.aisha || m.audio ? `<div class="note-card aisha">${m.aisha ? esc(m.aisha) : `A message from ${CONFIG.kidName}`}${m.audio ? `<button class="aisha-play" id="aPlay">&#9654; Play ${CONFIG.kidName}'s voice</button>` : ""}<div class="from">From ${CONFIG.kidName}</div></div>` : ""}
+    ${m.aisha || m.audio ? `<div class="note-card aisha">${m.aisha ? esc(m.aisha) : `A message from ${CONFIG.kidName}`}${m.audio ? `<button class="aisha-play" id="aPlay">&#9654; Play ${CONFIG.kidName}'s voice</button>` : ""}${id==="hall" && SECRET.extras && SECRET.extras.woaini ? `<button class="aisha-play" id="aPlay2"></button>` : ""}<div class="from">From ${CONFIG.kidName}</div></div>` : ""}
     <button class="close" id="mOk">${cb ? "Continue" : "Close"}</button>`);
   if ($("aPlay")){ prepAisha($("aPlay"), m); $("aPlay").onclick = () => playAisha($("aPlay"), m); }
+  if ($("aPlay2")){ const b = $("aPlay2"), x = SECRET.extras.woaini; b.dataset.label = `One more from ${CONFIG.kidName}`; prepAisha(b, x); b.onclick = () => playAisha(b, x); }
   $("mOk").onclick = () => { if (playing){ playing.pause(); playing = null; } cb ? cb() : closeSheet(); };
 }
 $("notesBtn").onclick = () => {
