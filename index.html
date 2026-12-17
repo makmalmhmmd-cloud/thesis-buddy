@@ -494,7 +494,7 @@ const cv = $("cv"), ctx = cv.getContext("2d");
 let W=0, H=0, DPR=1, view = { s:0.5, cx:1200, cy:900, tcx:null, tcy:null }, BB = null;
 function exploredBounds(){
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
-  exploredSet.forEach(i => { const x=cx(i), y=cy(i), h=Math.min(M.height[y][x]||0, 3);
+  exploredSet.forEach(i => { const x=cx(i), y=cy(i), h=(M.height[y][x]||0);
     [[x,y,0],[x+1,y,0],[x,y+1,0],[x+1,y+1,0],[x+0.5,y+0.5,h+0.3]].forEach(([a,b,z]) => { const [px,py] = mapPt(a,b,z); x0=Math.min(x0,px); y0=Math.min(y0,py); x1=Math.max(x1,px); y1=Math.max(y1,py); }); });
   const m = U*1.4; return { x0:x0-m, y0:y0-m, x1:x1+m, y1:y1+m*1.4 };
 }
