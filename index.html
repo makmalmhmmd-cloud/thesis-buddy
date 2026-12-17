@@ -151,6 +151,12 @@ body.placing .hint{display:none}
 .scroll h3{font-family:var(--fell);font-weight:400;font-style:italic;font-size:22px;margin:18px 0 2px;color:#3B2F5C}
 .scroll h3::before{content:"\2726  ";color:#A8842F;font-style:normal}
 .scroll p{margin:0}
+.scroll .letter p{margin:0 0 14px}
+.seal-wrap{text-align:center;padding:30px 0 10px}
+.seal{width:96px;height:96px;margin:0 auto 18px;border-radius:50%;background:radial-gradient(circle at 38% 35%,#C4475E,#8E2338 60%,#5E1424);box-shadow:0 4px 12px rgba(60,10,20,.45),inset 0 0 0 6px rgba(0,0,0,.12);display:flex;align-items:center;justify-content:center;color:#F3D9A0;font-size:38px}
+.seal.break{animation:sealBreak .7s ease-in forwards}
+@keyframes sealBreak{to{transform:scale(1.4) rotate(25deg);opacity:0}}
+@media (prefers-reduced-motion: reduce){.seal.break{animation:none;opacity:0}}
 .scroll .portrait{margin:4px auto 6px;padding:6px;background:linear-gradient(135deg,#E9CF8A,#B8933F 45%,#7C6128 70%,#D9B866);border-radius:14px;box-shadow:0 6px 18px rgba(60,40,20,.35);transform:rotate(-1.2deg);max-width:440px}
 .scroll .portrait .ph{aspect-ratio:4/3;border-radius:9px;background:#2A2146 center/cover no-repeat;box-shadow:inset 0 0 0 2px rgba(42,33,70,.6);opacity:0;transition:opacity .6s}
 .scroll .portrait .ph.in{opacity:1}
@@ -252,6 +258,7 @@ body.placing .hint{display:none}
   <button class="btn btn-purple" id="setupBtn">Set my submission date</button>
   <div class="muted" style="font-size:15px;margin-top:14px">You can change it later in settings.</div>
 </div></div>
+<div class="guide" id="letter"><div class="scroll"><div class="rod"></div><div class="paper" id="letterPaper"></div><div class="rod"></div></div></div>
 <div class="guide" id="guide"><div class="scroll"><div class="rod"></div><div class="paper" id="guidePaper"></div><div class="rod"></div></div></div>
 
 <script src="wiz/meta.js"></script>
@@ -431,6 +438,25 @@ function showGuide(first){
   $("guideGo").onclick = () => { if (playing){ playing.pause(); playing = null; } $("guide").classList.remove("show"); if (first) maybeWelcome(); };
 }
 $("guideBtn").onclick = () => showGuide(false);
+function showLetter(sealed, cb){
+  const L = SECRET && SECRET.letter; if (!L){ cb && cb(); return; }
+  const X = SECRET.extras || {}, P = $("letterPaper"), el = $("letter");
+  const done = () => { el.classList.remove("show"); cb ? cb() : null; };
+  const open = () => {
+    P.innerHTML = `${X.letterphoto ? `<div class="portrait"><div class="ph" id="letPh" role="img" aria-label="A photo from ${CONFIG.fromName}"></div></div>` : ""}
+      <h2>${esc(L.title)}</h2><div class="letter">${L.body.split(/\n\s*\n/).map(t => `<p>${esc(t.trim())}</p>`).join("")}</div>
+      <p class="sign">Love, ${esc(L.sign || CONFIG.fromName)}</p>
+      <button class="btn btn-gold" id="letGo">${cb ? "Continue" : "Close the letter"}</button>`;
+    P.scrollTop = 0; $("letGo").onclick = done;
+    if ($("letPh")) audioUrl(X.letterphoto).then(u => { const ph = $("letPh"); if (ph){ ph.style.backgroundImage = `url(${u})`; ph.classList.add("in"); } }).catch(() => {});
+  };
+  if (sealed){
+    P.innerHTML = `<div class="seal-wrap"><div class="seal" id="seal">&#10022;</div><h2>A letter for you</h2><p class="lead">Sealed until the day you submitted. That day is today.</p>
+      <button class="btn btn-gold" id="sealGo">Break the seal</button></div>`;
+    $("sealGo").onclick = () => { $("seal").classList.add("break"); sparkles(true); setTimeout(open, 650); };
+  } else open();
+  el.classList.add("show");
+}
 function maybeWelcome(){
   let seen = false; try { seen = localStorage.getItem("wizardry.welcomed")==="1"; } catch(e){}
   if (!seen && !welcomed){ welcomed = true; try { localStorage.setItem("wizardry.welcomed","1"); } catch(e){} setTimeout(() => showMonument("gatehouse", true), 1300); }
@@ -870,7 +896,7 @@ $("placeCancel").onclick = () => { const p = endPlacing(); hint(DEFAULT_HINT); i
 /* ---------- Monuments ---------- */
 function afterProgress(){
   const queue = [];
-  monumentsNewlyComplete().forEach(id => queue.push(() => showMonument(id, true, next)));
+  monumentsNewlyComplete().forEach(id => { queue.push(() => showMonument(id, true, next)); if (id==="hall" && SECRET && SECRET.letter) queue.push(() => { closeSheet(); showLetter(true, next); }); });
   function next(){ const f = queue.shift(); if (f) f(); else closeSheet(); }
   if (queue.length) next(); else hearts();
 }
@@ -891,8 +917,10 @@ $("notesBtn").onclick = () => {
   openSheet(`<h2>Messages from ${CONFIG.fromName}</h2>
     <div class="nl">${mons.map(m => `<div class="item"><div class="when">&#10022; ${esc(SECRET.monuments[m.id].title)}</div><div class="t">${esc(SECRET.monuments[m.id].akmal)}</div></div>`).join("")}
 </div>
+    ${state.seenMonuments.includes("hall") && SECRET.letter ? `<button class="aisha-play" id="reLetter" style="background:var(--gilt);color:var(--ink)">&#9993; Read my letter again</button>` : ""}
     ${mons.length < MONUMENTS.length ? `<p class="muted">&#9825; ${MONUMENTS.length - mons.length} more ${MONUMENTS.length - mons.length===1?"message":"messages"} still hidden in the mist</p>` : ""}
     <button class="close" onclick="closeSheet()">Close</button>`);
+  if ($("reLetter")) $("reLetter").onclick = () => { closeSheet(); showLetter(false); };
 };
 function openSheet(h){ $("sheet").innerHTML = h; $("overlay").classList.add("show"); }
 function closeSheet(){ $("overlay").classList.remove("show"); }
