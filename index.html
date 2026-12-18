@@ -595,9 +595,12 @@ function buildFog(night){
   t.drawImage(puff,0,0); t.globalCompositeOperation = "source-atop"; t.fillStyle = `rgb(${tint})`; t.fillRect(0,0,128,128);
   const sh = document.createElement("canvas"); sh.width = sh.height = 128; const shx = sh.getContext("2d");
   shx.drawImage(puff,0,0); shx.globalCompositeOperation = "source-atop"; shx.fillStyle = night ? "rgb(95,100,150)" : "rgb(196,196,222)"; shx.fillRect(0,0,128,128);
-  cells.forEach(i => cellPuffs(i).forEach(([px,py,r]) => {
-    x.globalAlpha = 0.35; x.drawImage(sh,(px-r)*FOGS,(py-r*0.8)*FOGS,r*2*FOGS,r*2*FOGS);
-    x.globalAlpha = night ? 0.82 : 0.92; x.drawImage(tc,(px-r)*FOGS,(py-r*1.08)*FOGS,r*2*FOGS,r*2*FOGS); }));
+  // mist thins around places she has found, so each one sits in a clearing
+  const found = MONUMENTS.filter(m => state.seenMonuments.includes(m.id));
+  const thin = i => { let d = 9; found.forEach(m => { d = Math.min(d, Math.max(Math.max(0, m.cells[0]-cx(i), cx(i)-m.cells[2]), Math.max(0, m.cells[1]-cy(i), cy(i)-m.cells[3]))); }); return d<=2 ? 0.45 : d===3 ? 0.75 : 1; };
+  cells.forEach(i => { const f = thin(i); cellPuffs(i).forEach(([px,py,r]) => {
+    x.globalAlpha = 0.35*f; x.drawImage(sh,(px-r)*FOGS,(py-r*0.8)*FOGS,r*2*FOGS,r*2*FOGS);
+    x.globalAlpha = (night ? 0.82 : 0.92)*f; x.drawImage(tc,(px-r)*FOGS,(py-r*1.08)*FOGS,r*2*FOGS,r*2*FOGS); }); });
   x.globalAlpha = 1;
   const ids = idCells();
   if (ids){
@@ -726,7 +729,13 @@ function monumentsNewlyComplete(){
   MONUMENTS.forEach(m => {
     if (state.seenMonuments.includes(m.id)) return;
     let all = true; for (let x=m.cells[0];x<=m.cells[2];x++) for (let y=m.cells[1];y<=m.cells[3];y++) if (!exploredSet.has(idx(x,y))) all = false;
-    if (all){ state.seenMonuments.push(m.id); out.push(m.id); if (state.target===m.id){ delete state.target; delete state.targetTotal; } }
+    if (all){ state.seenMonuments.push(m.id); out.push(m.id); fogDirty = true;
+      if (m.id !== "hall"){ const now = performance.now(); // a clearing around it
+        for (let x=m.cells[0]-1;x<=m.cells[2]+1;x++) for (let y=m.cells[1]-1;y<=m.cells[3]+1;y++){
+          if (x<0||y<0||x>=N||y>=N) continue; const i = idx(x,y);
+          if (exploredSet.has(i) || inRect(i,HALL) || MONUMENTS.some(o => o.id!==m.id && rectDist(i,o)===0)) continue;
+          exploredSet.add(i); revealing.push({ i, t: now + 200 }); }
+        state.explored = [...exploredSet]; } if (state.target===m.id){ delete state.target; delete state.targetTotal; } }
   });
   save(); return out;
 }
