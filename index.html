@@ -437,8 +437,8 @@ function showGuide(first){
     <p>If you like, pick a candle, lantern or flowers and place it anywhere you've explored. The grounds get prettier the more you work.</p>
     <h3>Find the hidden places</h3>
     <p>There are eight landmarks out there. Each one holds a message from me, and some have a little voice note from ${kid}. They open once the mist around them is fully gone.</p>
-    <h3>The mist keeps its own pace</h3>
-    <p>The academy is sized for your whole journey to submission. Log wins as often as you want, they always count. But if you race ahead, the mist waits for the calendar to catch up. If you've been away for a while, your next wins clear more.</p>
+    <h3>One place at a time</h3>
+    <p>The hidden places are spread across your whole journey to submission, and they wake up one at a time. The card under the win buttons shows how close you are to the next one and roughly how many wins it'll take. Find it early and the next one sleeps until its date. Get busy and fall behind, and it opens by itself on the date shown, so something special is always on its way.</p>
     <h3>The Great Hall waits for the end</h3>
     <p>The biggest building only opens when you tap <b>Big win</b>, then <b>I submitted my thesis</b>. That one's the real prize, so save it for the real day.</p>
     <h3>Walk the grounds</h3>
@@ -661,11 +661,14 @@ function questTarget(){
   if (!t){ t = open.map(m => ({ m, left: questLeft(m) })).sort((a,b) => a.left-b.left)[0].m; state.target = t.id; state.targetTotal = Math.max(1, questLeft(t)); save(); }
   return t;
 }
-function questDue(){
-  const c = cfg(), found = QUEST().filter(m => state.seenMonuments.includes(m.id)).length;
-  const start = new Date((state.startedAt || today())+"T00:00:00").getTime(), end = new Date(c.deadline+"T00:00:00").getTime();
-  return ymd(new Date(start + (end-start) * (found+1) / (QUEST().length+1)));
+function questDate(k){ // k-th slice of the journey (0 = start, 7 = submission date)
+  const c = cfg(), start = new Date((state.startedAt || today())+"T00:00:00").getTime(), end = new Date(c.deadline+"T00:00:00").getTime();
+  return ymd(new Date(start + Math.max(0, end-start) * k / (QUEST().length+1)));
 }
+const questFound = () => QUEST().filter(m => state.seenMonuments.includes(m.id)).length;
+const questDue = () => questDate(questFound()+1);    // opens by itself on this date
+const questWakes = () => questDate(questFound());    // wins start clearing toward it from this date
+const questAwake = () => today() >= questWakes();
 function checkDue(){ // past its date and still hidden: the mist gives it up
   const t = questTarget(); if (!t || !state.setupDone || today() < questDue()) return false;
   const cells = [...pathTo(t), ...rectCells(t).filter(i => !exploredSet.has(i))], now = performance.now();
@@ -678,6 +681,9 @@ function renderQuest(){
   const t = questTarget();
   if (!t){ q.hidden = false; q.innerHTML = state.seenMonuments.includes("hall") ? `<div class="qt">Every place found</div><p>The whole academy is yours, Dr. ${esc(CONFIG.herName)}.</p>`
     : `<div class="qt">Only the Great Hall is left</div><p>It opens on the day you tap <b>I submitted my thesis</b>.</p>`; return; }
+  if (!questAwake()){ q.hidden = false; q.innerHTML = `<div class="qt">Next hidden place <span>${questFound()} of ${QUEST().length} found</span></div>
+    <div class="bar"><i style="width:0%"></i></div>
+    <p><b>You're ahead of schedule.</b> The next place wakes on <b>${fmtDate(questWakes())}</b>. Until then, your wins clear the grounds around it.</p>`; return; }
   const left = questLeft(t), total = Math.max(left, state.targetTotal||left), pct = Math.round((1 - left/total)*100);
   const sm = Math.max(1, Math.ceil(left/1.5)), bg = Math.max(1, Math.ceil(left/4.5)), found = QUEST().filter(m => state.seenMonuments.includes(m.id)).length;
   q.hidden = false;
@@ -689,10 +695,13 @@ function renderQuest(){
 function explore(n, includeHall){
   const got = [];
   for (let k=0;k<n;k++){
-    const f = frontier(includeHall); if (!f.length) break;
-    const T = questTarget(), dmin = Math.min(...f.map(i => DIST[i]));
+    const T = questTarget();
+    const asleep = T && !includeHall && !questAwake();
+    if (T && !includeHall && !asleep){ const p = pathTo(T); if (p.length){ exploredSet.add(p[0]); got.push(p[0]); continue; } }
+    const f = frontier(includeHall).filter(i => !asleep || !MONUMENTS.some(m => rectDist(i,m)===0)); if (!f.length) break;
+    const dmin = Math.min(...f.map(i => DIST[i]));
     const tmin = T ? Math.min(...f.map(i => rectDist(i,T))) : 0;
-    const w = f.map(i => (T ? Math.exp(-(rectDist(i,T)-tmin)/0.9) + 0.04*Math.exp(-(DIST[i]-dmin)/2.2) : Math.exp(-(DIST[i]-dmin)/2.2)) * (M.path[cy(i)][cx(i)] ? 1.4 : 1));
+    const w = f.map(i => (T && !asleep ? Math.exp(-(rectDist(i,T)-tmin)/0.9) + 0.04*Math.exp(-(DIST[i]-dmin)/2.2) : Math.exp(-(DIST[i]-dmin)/2.2)) * (M.path[cy(i)][cx(i)] ? 1.4 : 1));
     let r = Math.random()*w.reduce((a,b)=>a+b,0), pick = f[0];
     for (let j=0;j<f.length;j++){ r -= w[j]; if (r<=0){ pick = f[j]; break; } }
     exploredSet.add(pick); got.push(pick);
@@ -923,22 +932,11 @@ const touchName = id => (TOUCHES.find(t => t.id===id)||{}).name || id;
 const fmtDate = d => new Date(d+"T00:00:00").toLocaleDateString(undefined,{day:"numeric",month:"short"});
 const esc = t => String(t).replace(/[&<>"]/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
 /* ---------- Pace: the mist lifts over the whole journey, not all at once ---------- */
-const PACE_CELLS = (() => { let n=0; for (let i=0;i<N*N;i++) if (!inRect(i,HALL) && !START.includes(i)) n++; return n; })();
-function paceInfo(){
-  const c = cfg(), now = nowMs();
-  const start = new Date((state.startedAt || today())+"T00:00:00").getTime(), end = new Date(c.deadline+"T00:00:00").getTime();
-  const frac = end > start ? Math.min(1, Math.max(0, (now-start)/(end-start))) : 1;
-  const allowed = Math.round(PACE_CELLS * Math.min(1, 0.05 + frac/0.92));
-  let e = 0; exploredSet.forEach(i => { if (!inRect(i,HALL) && !START.includes(i)) e++; });
-  return { allowed, e, frac };
-}
 function revealCount(size){
   const base = size==="big" ? 4 + (Math.random()<0.5?1:0) : (Math.random()<0.55?1:2);
-  const { allowed, e } = paceInfo(), room = allowed - e;
-  if (room >= base + Math.round(PACE_CELLS*0.08)) return Math.min(room, base*2); // been away a while: catch up faster
-  if (room >= base) return base;
-  if (room > 0) return room;
-  const t = today(); return state.wins.some(w => w.date===t && w.cells.length) ? 0 : 1; // ahead: one patch for the first win of the day
+  const t = questTarget(); if (!t) return base;          // every place found: wins clear the rest of the grounds
+  if (!questAwake()) return base;                         // found early: wins clear the open grounds while the next place sleeps
+  return Math.min(base, questLeft(t));                    // never spill past the place she's heading to
 }
 function unfog(size, final){
   let cells;
@@ -953,8 +951,8 @@ function unfog(size, final){
 function winSheet(wi, isNew){
   const w = state.wins[wi], n = w.cells.length;
   let pick = null;
-  openSheet(`<div class="muted">${isNew ? (w.final ? "&#10022; The last of the mist is gone" : `&#10022; ${n ? (n===1 ? "A patch" : n+" patches") + " of mist cleared" : (frontier(false).length ? "The mist is resting today" : "The mist has nowhere left to go")}`) : fmtDate(w.date)}</div>
-    ${isNew && !n && !w.final && frontier(false).length ? `<div class="muted" style="margin:-2px 0 8px">You're ahead of the mist, so it'll lift a little more each day. Your scroll still counts.</div>` : ""}
+  openSheet(`<div class="muted">${isNew ? (w.final ? "&#10022; The last of the mist is gone" : `&#10022; ${n ? (n===1 ? "A patch" : n+" patches") + " of mist cleared" : (frontier(false).length ? "The mist is resting" : "The mist has nowhere left to go")}`) : fmtDate(w.date)}</div>
+    ${isNew && !n && !w.final && frontier(false).length ? `<div class="muted" style="margin:-2px 0 8px">There's nothing left to clear right now. The next hidden place wakes on ${fmtDate(questWakes())}. Your scroll still counts.</div>` : ""}
     <h2>${w.size==="big" ? "What was the big win?" : "What was the win?"}</h2>
     <div class="quick" id="sQuick">${(w.size==="big" ? CONFIG.bigWins : CONFIG.quickWins).map(q => `<button>${esc(q)}</button>`).join("")}</div>
     <input class="txt" id="sText" maxlength="140" placeholder="Write it on your scroll" value="${esc(w.text)}">
@@ -1002,8 +1000,8 @@ $("placeCancel").onclick = () => { const p = endPlacing(); hint(DEFAULT_HINT); i
 function afterProgress(){
   const queue = [];
   monumentsNewlyComplete().forEach(id => { queue.push(() => showMonument(id, true, next)); if (id==="hall" && SECRET && SECRET.letter) queue.push(() => { closeSheet(); showLetter(true, next); }); });
-  function next(){ const f = queue.shift(); if (f) f(); else closeSheet(); }
-  if (queue.length) next(); else hearts();
+  function next(){ const f = queue.shift(); if (f) f(); else { closeSheet(); setTimeout(checkDue, 600); } }
+  if (queue.length) next(); else { hearts(); setTimeout(checkDue, 600); }
   renderQuest();
 }
 function showMonument(id, isNew, cb){
@@ -1030,7 +1028,10 @@ $("notesBtn").onclick = () => {
   if ($("reLetter")) $("reLetter").onclick = () => { closeSheet(); showLetter(false); };
 };
 function openSheet(h){ $("sheet").innerHTML = h; $("overlay").classList.add("show"); }
-function closeSheet(){ $("overlay").classList.remove("show"); }
+const monumentPending = () => MONUMENTS.some(m => !state.seenMonuments.includes(m.id) && rectCells(m).every(i => exploredSet.has(i)));
+let pendingT = null;
+function closeSheet(){ $("overlay").classList.remove("show");
+  clearTimeout(pendingT); pendingT = setTimeout(() => { if (!$("overlay").classList.contains("show") && !placing && monumentPending()) afterProgress(); }, 700); }
 $("overlay").addEventListener("click", e => { if (e.target.id==="overlay") closeSheet(); });
 
 /* ---------- Render panel ---------- */
@@ -1085,7 +1086,7 @@ if (TEST){
     hint("All mist cleared (test). Monument messages will pop up one by one.");
     setTimeout(afterProgress, 2200);
   };
-  const paceHint = () => { const p = paceInfo(); hint(`Test date ${fmtDate(today())}. The mist allows ${p.allowed} patches so far, ${p.e} cleared.`); };
+  const paceHint = () => hint(`Test date ${fmtDate(today())}. Next place wakes ${fmtDate(questWakes())}, opens by itself ${fmtDate(questDue())}.`);
   $("testDays").onclick = () => { try { localStorage.setItem("wizardry.tshift", tshift()+30); } catch(e){} renderPanel(); paceHint(); checkDue(); };
   let armed=null; const rb=$("testReset");
   rb.onclick = () => { if (!armed){ rb.textContent="Tap again"; armed=setTimeout(()=>{armed=null; rb.textContent="Reset";},3000); return; } clearTimeout(armed); armed=null; rb.textContent="Reset"; try { localStorage.removeItem("wizardry.tshift"); localStorage.removeItem("wizardry.welcomed"); } catch(e){} welcomed = false; resetAll(); state.setupDone = false; delete state.startedAt; save(); showSetup(); };
