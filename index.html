@@ -6,9 +6,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Doctorate Wizardry">
+<meta name="apple-mobile-web-app-title" content="Sorcery &amp; Citations">
 <meta name="theme-color" content="#1D1A38">
-<title>Doctorate Wizardry</title>
+<title>School of Higher Sorcery &amp; Citations</title>
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="icon" href="icon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -34,7 +34,7 @@ main{position:absolute;inset:0}
 header{position:absolute;z-index:5;top:0;left:0;right:0;display:flex;align-items:flex-start;gap:18px;padding:max(16px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) 0 max(22px,env(safe-area-inset-left));pointer-events:none}
 header > *{pointer-events:auto}
 .title{background:rgba(29,26,56,.82);border:1px solid var(--gilt-soft);border-radius:12px;padding:10px 16px 9px}
-.title h1{font-family:var(--fell);font-weight:400;font-size:30px;line-height:1;margin:0;color:var(--moon)}
+.title h1{font-family:var(--fell);font-weight:400;font-size:27px;line-height:1.05;max-width:12.5em;text-wrap:balance;margin:0;color:var(--moon)}
 .title div{font-family:var(--fell);font-style:italic;font-size:15.5px;color:var(--wisteria);margin-top:3px}
 .logo{display:none}
 .chips{margin-left:auto;display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:62%}
@@ -88,7 +88,9 @@ body.placing .hint{display:none}
 .quest p + p{margin-top:4px}
 .quest p b{color:var(--moon);font-weight:500}
 .notes-link{display:block;margin:14px 24px 0;font-size:16px;color:var(--ember);text-align:left;padding:4px 0}
-.journal{flex:1;min-height:0;display:flex;flex-direction:column;margin-top:16px;border-top:1px solid var(--gilt-soft);padding:16px 0 0}
+.panel > *{flex-shrink:0}
+.panel{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.journal{flex:1 0 auto;min-height:220px;display:flex;flex-direction:column;margin-top:16px;border-top:1px solid var(--gilt-soft);padding:16px 0 0}
 .jhead{display:flex;justify-content:space-between;align-items:baseline;padding:0 24px 8px}
 .jhead h2{font-family:var(--fell);font-weight:400;font-size:25px;margin:0}
 .jhead span{font-size:14px;color:var(--wisteria)}
@@ -210,7 +212,7 @@ body.placing .hint{display:none}
 <body>
 <div class="loader" id="loader" role="status" aria-live="polite">
   <div class="welcome">Welcome to</div>
-  <h1>Doctorate Wizardry</h1>
+  <h1>School of Higher Sorcery &amp; Citations</h1>
   <div style="position:relative">
     <div class="orbit"><i style="transform:rotate(0deg) translateY(-32px)">&#10022;</i><i style="transform:rotate(45deg) translateY(-32px)">&#10022;</i><i style="transform:rotate(90deg) translateY(-32px)">&#10022;</i><i style="transform:rotate(135deg) translateY(-32px)">&#10022;</i><i style="transform:rotate(180deg) translateY(-32px)">&#10022;</i><i style="transform:rotate(225deg) translateY(-32px)">&#10022;</i><i style="transform:rotate(270deg) translateY(-32px)">&#10022;</i><i style="transform:rotate(315deg) translateY(-32px)">&#10022;</i></div>
     <div class="core">&#10022;</div>
@@ -220,7 +222,7 @@ body.placing .hint{display:none}
 <div class="wrap">
   <main>
     <div class="mapbox" id="mapbox">
-      <canvas id="cv" aria-label="Map of the academy"></canvas>
+      <canvas id="cv" aria-label="Map of the school grounds"></canvas>
       <div class="hint" id="hint">Drag to look around. Tap anything to see what it is.</div>
       <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">&minus;</button></div>
       <button class="back" id="backBtn">&larr; Back to the spellbook</button>
@@ -229,7 +231,7 @@ body.placing .hint{display:none}
     </div>
     <header>
       <div class="logo"></div>
-      <div class="title"><h1>Doctorate Wizardry</h1><div id="tagline">Every small step clears the mist</div></div>
+      <div class="title"><h1>School of Higher Sorcery &amp; Citations</h1><div id="tagline">Every small step clears the mist</div></div>
       <div class="chips">
         <button class="chip test" id="testWins">+5 small</button>
         <button class="chip test" id="testMile">+big</button>
@@ -252,7 +254,7 @@ body.placing .hint{display:none}
       <div class="quest" id="quest" hidden></div>
       <button class="notes-link" id="notesBtn">&#9825; Messages from Akmal</button>
       <button class="notes-link" id="letterBtn" style="display:none;margin-top:2px;color:var(--gilt)">&#9993; Your letter from Akmal</button>
-      <button class="notes-link" id="guideBtn" style="margin-top:2px;color:var(--wisteria)">How the academy works</button>
+      <button class="notes-link" id="guideBtn" style="margin-top:2px;color:var(--wisteria)">How the school works</button>
       <button class="notes-link" id="shareBtn" style="margin-top:2px;color:var(--gilt)">&#10022; Share my progress</button>
       <button class="notes-link" id="visitBtn" style="margin-top:2px;color:var(--wisteria)">Walk the grounds with Ayah and Aisha</button>
       <div class="journal">
@@ -265,11 +267,11 @@ body.placing .hint{display:none}
 <div class="overlay" id="overlay"><div class="sheet" id="sheet"></div></div>
 <div class="lock" id="lock"><div class="box">
   <div class="sigil">&#10022;&#10022;&#10022;</div>
-  <h2>Doctorate Wizardry</h2>
+  <h2>School of Higher Sorcery &amp; Citations</h2>
   <div class="muted">Speak the family password to enter.</div>
   <input class="txt" id="pwIn" type="password" autocomplete="current-password" placeholder="Family password" aria-label="Family password">
   <div class="err" id="pwErr">That's not the password. Try again.</div>
-  <button class="btn btn-purple" id="pwBtn">Enter the academy</button>
+  <button class="btn btn-purple" id="pwBtn">Enter the school</button>
 </div></div>
 
 <div class="lock setup" id="setup"><div class="box">
@@ -437,8 +439,9 @@ function showSetup(){
 function showGuide(first){
   const h = CONFIG.herName, me = CONFIG.fromName, kid = CONFIG.kidName, X = (SECRET && SECRET.extras) || {};
   $("guidePaper").innerHTML = `${X.family ? `<div class="portrait"><div class="ph" id="famPh" role="img" aria-label="Ayah, Amma and ${kid}"></div></div><div class="cap">The three of us, ready for school</div>` : ""}
-    <h2>Doctorate Wizardry</h2>
-    <p class="lead">${first ? `Welcome, ${h}. ` : ""}This academy is yours. It's hidden under mist, and your thesis is what clears it.</p>
+    <h2>School of Higher Sorcery &amp; Citations</h2>
+    <p class="lead" style="margin-top:-2px">The Chamber of Young Wizard Studies</p>
+    <p class="lead">${first ? `Welcome, ${h}. ` : ""}This chamber is yours. The grounds are hidden under mist, and your thesis is what clears it.</p>
     <h3>Log your wins</h3>
     <p>Tap <b>Small win</b> for the everyday stuff: opening the doc, reading a paper, a good chat with your supervisor, or a rest day you needed. Tap <b>Big win</b> for the milestones, like a finished chapter or an approval. Small wins clear a patch of mist, big wins clear a stretch.</p>
     <h3>Write a scroll</h3>
@@ -486,7 +489,7 @@ async function letterImage(){
   x.textAlign = "left"; x.fillStyle = "#2A2146"; x.font = F(48); x.fillText(L.title, pad, y); y += 80;
   x.fillStyle = "#2E2540"; x.font = bodyF; paras.forEach(p => { p.forEach(l => { x.fillText(l, pad, y); y += lh; }); y += 26; });
   x.textAlign = "right"; x.fillStyle = "#5A4B6E"; x.font = F(38, true); y += 30; x.fillText(`Love, ${L.sign || CONFIG.fromName}`, Wd - pad, y);
-  x.textAlign = "center"; x.fillStyle = "#A8842F"; x.font = F(26, true); x.fillText("\u2726  Doctorate Wizardry  \u2726", Wd/2, Ht - 72);
+  x.textAlign = "center"; x.fillStyle = "#A8842F"; x.font = F(26, true); x.fillText("\u2726  School of Higher Sorcery & Citations  \u2726", Wd/2, Ht - 72);
   return new Promise(r => c.toBlob(r, "image/jpeg", 0.9));
 }
 async function saveLetterImage(btn){
@@ -692,7 +695,7 @@ function checkDue(){ // past its date and still hidden: the mist gives it up
 function renderQuest(){
   const q = $("quest"); if (!SECRET || !state.setupDone){ q.hidden = true; return; }
   const t = questTarget();
-  if (!t){ q.hidden = false; q.innerHTML = state.seenMonuments.includes("hall") ? `<div class="qt">Every place found</div><p>The whole academy is yours, Dr. ${esc(CONFIG.herName)}.</p>`
+  if (!t){ q.hidden = false; q.innerHTML = state.seenMonuments.includes("hall") ? `<div class="qt">Every place found</div><p>The whole school is yours, Dr. ${esc(CONFIG.herName)}.</p>`
     : `<div class="qt">Only the Great Hall is left</div><p>It opens on the day you tap <b>I submitted my thesis</b>.</p>`; return; }
   if (!questAwake()){ q.hidden = false; q.innerHTML = `<div class="qt">Next hidden place <span>${questFound()} of ${QUEST().length} found</span></div>
     <div class="bar"><i style="width:0%"></i></div>
@@ -772,7 +775,7 @@ function newTarget(){
   walk.pause = 1500;
 }
 function startVisit(){
-  $("visitCap").textContent = `${CONFIG.family[0]}, ${CONFIG.family[1]} and ${CONFIG.family[2]} exploring your academy`;
+  $("visitCap").textContent = `${CONFIG.family[0]}, ${CONFIG.family[1]} and ${CONFIG.family[2]} exploring the school grounds`;
   document.body.classList.add("visiting");
   const s0 = [idx(9,18), idx(10,18), idx(10,19)].find(i => walkable(cx(i),cy(i))) ?? START[0];
   family.forEach((m,i) => { m.x = cx(s0)+0.35+i*0.12; m.y = cy(s0)+0.4+i*0.1; m.px = m.x; m.py = m.y; m.face = 1; });
@@ -1106,8 +1109,8 @@ $("gearBtn").onclick = () => {
     <label>Submission date</label><input class="txt" id="sDate" type="date" value="${c.deadline}">
     <label>Countdown label</label><input class="txt" id="sLabel" value="${esc(c.deadlineLabel)}">
     <button class="btn btn-purple" style="margin-top:16px" id="sSave">Save</button>
-    <button class="danger" id="sLock">Lock the academy (forget the password on this device)</button>
-    <button class="danger" id="sReset">Reset the whole academy</button></div>`);
+    <button class="danger" id="sLock">Lock the school (forget the password on this device)</button>
+    <button class="danger" id="sReset">Reset the whole school</button></div>`);
   $("sSave").onclick = () => { if ($("sDate").value) state.settings = Object.assign({}, state.settings, { deadline:$("sDate").value, deadlineLabel:$("sLabel").value.trim()||CONFIG.deadlineLabel }); save(); renderPanel(); closeSheet(); };
   $("sLock").onclick = () => { try { localStorage.removeItem("wizardry.pw"); localStorage.removeItem("wizardry.k"); } catch(e){} location.reload(); };
   let armed=false; $("sReset").onclick = () => { if (!armed){ armed=true; $("sReset").textContent="Tap again to really reset"; return; } resetAll(); closeSheet(); };
@@ -1126,8 +1129,8 @@ async function progressImage(){
   const R = seeded(77); for (let k=0;k<140;k++){ x.globalAlpha = 0.25+R()*0.6; circ(x, R()*Wc, R()*Hc, R()*1.8+0.5, "#fff"); } x.globalAlpha = 1;
   x.strokeStyle = "rgba(212,175,90,.75)"; x.lineWidth = 3; rr(36,36,Wc-72,Hc-72,28); x.stroke(); x.strokeStyle = "rgba(212,175,90,.3)"; x.lineWidth = 1.5; rr(52,52,Wc-104,Hc-104,20); x.stroke();
   // title
-  x.textAlign = "center"; x.fillStyle = "#F1EDF8"; x.font = FELL(92); x.fillText("Doctorate Wizardry", Wc/2, 178);
-  x.fillStyle = "#AEA3D8"; x.font = FELL(40, true); x.fillText(`${CONFIG.herName}'s academy, ${fmtDate(today())}`, Wc/2, 236);
+  x.textAlign = "center"; x.fillStyle = "#F1EDF8"; let tsz = 84; do { x.font = FELL(tsz); tsz -= 2; } while (x.measureText("School of Higher Sorcery & Citations").width > Wc-200 && tsz > 40); x.fillText("School of Higher Sorcery & Citations", Wc/2, 178);
+  x.fillStyle = "#AEA3D8"; x.font = FELL(40, true); x.fillText(`The Chamber of Young Wizard Studies, ${fmtDate(today())}`, Wc/2, 236);
   // map window
   const bx = 96, by = 286, bw = Wc-192, bh = 1010;
   x.save(); rr(bx,by,bw,bh,22); x.clip();
@@ -1181,9 +1184,9 @@ async function progressImage(){
   return new Promise(r => c.toBlob(r, "image/jpeg", 0.95));
 }
 $("shareBtn").onclick = async () => {
-  const btn = $("shareBtn"), label = btn.innerHTML; btn.textContent = "Painting your academy...";
+  const btn = $("shareBtn"), label = btn.innerHTML; btn.textContent = "Painting the grounds...";
   try {
-    const blob = await progressImage(), name = "Doctorate Wizardry " + today() + ".jpg", file = new File([blob], name, { type:"image/jpeg" });
+    const blob = await progressImage(), name = "School of Higher Sorcery and Citations " + today() + ".jpg", file = new File([blob], name, { type:"image/jpeg" });
     if (navigator.canShare && navigator.canShare({ files:[file] })){ try { await navigator.share({ files:[file] }); } catch(e){ if (e.name !== "AbortError") throw e; } }
     else { const u = URL.createObjectURL(blob), a = document.createElement("a"); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); hint("Saved your progress picture."); }
   } catch(e){ hint("Couldn't make the picture. Try again in a moment."); }
