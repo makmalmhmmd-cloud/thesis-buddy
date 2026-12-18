@@ -253,6 +253,7 @@ body.placing .hint{display:none}
       <button class="notes-link" id="notesBtn">&#9825; Messages from Akmal</button>
       <button class="notes-link" id="letterBtn" style="display:none;margin-top:2px;color:var(--gilt)">&#9993; Your letter from Akmal</button>
       <button class="notes-link" id="guideBtn" style="margin-top:2px;color:var(--wisteria)">How the academy works</button>
+      <button class="notes-link" id="shareBtn" style="margin-top:2px;color:var(--gilt)">&#10022; Share my progress</button>
       <button class="notes-link" id="visitBtn" style="margin-top:2px;color:var(--wisteria)">Walk the grounds with Ayah and Aisha</button>
       <div class="journal">
         <div class="jhead"><h2>Scrolls</h2><span id="jCount"></span></div>
@@ -1112,6 +1113,82 @@ $("gearBtn").onclick = () => {
   let armed=false; $("sReset").onclick = () => { if (!armed){ armed=true; $("sReset").textContent="Tap again to really reset"; return; } resetAll(); closeSheet(); };
 };
 function resetAll(){ state = Object.assign(fresh(state.settings), { setupDone:true, startedAt: today() }); exploredSet = new Set(state.explored); fogDirty = true; revealing = []; save(); renderPanel(); fitExplored(); }
+
+/* ---------- Share my progress: a 4:5 card for Instagram ---------- */
+async function progressImage(){
+  const Wc = 1440, Hc = 1800, P = forcePeriod || period(), night = P.night;
+  try { await Promise.all(['400 80px "IM Fell English"','italic 400 40px "IM Fell English"','400 30px "Alegreya Sans"','500 30px "Alegreya Sans"'].map(f => document.fonts.load(f))); } catch(e){}
+  const c = document.createElement("canvas"); c.width = Wc; c.height = Hc; const x = c.getContext("2d");
+  const FELL = (sz,it) => `${it?"italic ":""}400 ${sz}px "IM Fell English", Georgia, serif`, SANS = (sz,wt) => `${wt||400} ${sz}px "Alegreya Sans", system-ui, sans-serif`;
+  const rr = (X,Y,w,h,r) => { x.beginPath(); if (x.roundRect) x.roundRect(X,Y,w,h,r); else x.rect(X,Y,w,h); };
+  // backdrop
+  let g = x.createRadialGradient(Wc/2, 260, 80, Wc/2, 700, 1500); g.addColorStop(0,"#3B3570"); g.addColorStop(.55,"#1D1A38"); g.addColorStop(1,"#12102A"); x.fillStyle = g; x.fillRect(0,0,Wc,Hc);
+  const R = seeded(77); for (let k=0;k<140;k++){ x.globalAlpha = 0.25+R()*0.6; circ(x, R()*Wc, R()*Hc, R()*1.8+0.5, "#fff"); } x.globalAlpha = 1;
+  x.strokeStyle = "rgba(212,175,90,.75)"; x.lineWidth = 3; rr(36,36,Wc-72,Hc-72,28); x.stroke(); x.strokeStyle = "rgba(212,175,90,.3)"; x.lineWidth = 1.5; rr(52,52,Wc-104,Hc-104,20); x.stroke();
+  // title
+  x.textAlign = "center"; x.fillStyle = "#F1EDF8"; x.font = FELL(92); x.fillText("Doctorate Wizardry", Wc/2, 178);
+  x.fillStyle = "#AEA3D8"; x.font = FELL(40, true); x.fillText(`${CONFIG.herName}'s academy, ${fmtDate(today())}`, Wc/2, 236);
+  // map window
+  const bx = 96, by = 286, bw = Wc-192, bh = 1010;
+  x.save(); rr(bx,by,bw,bh,22); x.clip();
+  g = x.createLinearGradient(0,by,0,by+bh); g.addColorStop(0,P.sky[0]); g.addColorStop(1,P.sky[1]); x.fillStyle = g; x.fillRect(bx,by,bw,bh);
+  const B = exploredBounds(), padX = (B.x1-B.x0)*0.02, padY = (B.y1-B.y0)*0.02;
+  const b0 = { x0:B.x0-padX, y0:B.y0-padY, x1:B.x1+padX, y1:B.y1+padY };
+  const sc = Math.max(bw/2400, Math.min(bw/(b0.x1-b0.x0), bh/(b0.y1-b0.y0), 2.2));
+  // centre on what she's explored, but never show past the edge of the island
+  const clampC = (v, lo, hi) => lo > hi ? (lo+hi)/2 : Math.max(lo, Math.min(hi, v));
+  const isl = [[0,0],[N,0],[0,N],[N,N]].map(([a,b2]) => mapPt(a,b2,0)), ix0 = Math.min(...isl.map(p => p[0])), ix1 = Math.max(...isl.map(p => p[0]));
+  const iy0 = Math.min(...isl.map(p => p[1])) - U*4, iy1 = Math.max(...isl.map(p => p[1])) + U*1.2;
+  const ccx = clampC((b0.x0+b0.x1)/2, ix0 + bw/2/sc, ix1 - bw/2/sc), ccy = clampC((b0.y0+b0.y1)/2, iy0 + bh/2/sc, iy1 - bh/2/sc);
+  const ox = bx + bw/2 - ccx*sc, oy = by + bh/2 - ccy*sc;
+  x.save(); x.translate(ox,oy); x.scale(sc,sc); x.imageSmoothingQuality = "high";
+  const map = (night ? IMG.night : IMG.day) || IMG.day || IMG.night; if (map) x.drawImage(map, 0, 0, 2400, 1860);
+  state.touches.map(t => ({ t, d: t.ox + t.oy + cx(t.cell) + cy(t.cell) })).sort((a,b) => a.d-b.d).forEach(({t}) => {
+    const k = t.type, meta = M.touches[k], im = night ? nightVersion(k) : IMG[k]; if (!im || !meta) return;
+    const [mx,my] = mapPt(cx(t.cell)+0.5+t.ox, cy(t.cell)+0.5+t.oy), s2 = 0.62;
+    x.save(); if (t.flip){ x.translate(mx,0); x.scale(-1,1); x.translate(-mx,0); } x.drawImage(im, mx - meta.ax*s2, my - meta.ay*s2, meta.w*s2, meta.h*s2); x.restore(); });
+  x.drawImage(getFog(night), 0, 0, 2400, 1860);
+  x.restore();
+  if (P.tint){ x.fillStyle = P.tint; x.fillRect(bx,by,bw,bh); }
+  // place names on the map
+  MONUMENTS.forEach(m => { if (!state.seenMonuments.includes(m.id) || !SECRET) return;
+    const [mx,my] = mapPt(m.at[0],m.at[1],m.at[2]), sx = ox + mx*sc, sy = oy + my*sc; if (sx<bx || sx>bx+bw || sy<by+30 || sy>by+bh) return;
+    const title = SECRET.monuments[m.id]?.title || m.id; x.font = FELL(28); const tw = x.measureText(title).width + 34;
+    x.fillStyle = "rgba(29,26,56,.88)"; x.strokeStyle = "rgba(212,175,90,.7)"; x.lineWidth = 1.5; rr(sx-tw/2, sy-46, tw, 40, 10); x.fill(); x.stroke();
+    x.fillStyle = "#F1EDF8"; x.textAlign = "center"; x.fillText(title, sx, sy-17); });
+  x.restore();
+  x.strokeStyle = "#D4AF5A"; x.lineWidth = 3; rr(bx,by,bw,bh,22); x.stroke();
+  // stats
+  const smalls = state.wins.filter(w => w.size==="small").length, bigs = state.wins.filter(w => w.size==="big" && !w.final).length, found = questFound();
+  const stats = [[smalls, smalls===1?"small win":"small wins"], [bigs, bigs===1?"big win":"big wins"], [`${found}/${QUEST().length}`, "places found"]];
+  const sy0 = by + bh + 132, colW = (Wc-192)/3;
+  stats.forEach(([n,l],k) => { const cxk = 96 + colW*(k+0.5);
+    x.textAlign = "center"; x.fillStyle = "#D4AF5A"; x.font = FELL(104); x.fillText(String(n), cxk, sy0);
+    x.fillStyle = "#AEA3D8"; x.font = SANS(32); x.fillText(l, cxk, sy0 + 46);
+    if (k) { x.strokeStyle = "rgba(174,163,216,.25)"; x.lineWidth = 1.5; x.beginPath(); x.moveTo(96+colW*k, sy0-90); x.lineTo(96+colW*k, sy0+50); x.stroke(); } });
+  // found + next
+  const names = QUEST().concat(MONUMENTS.filter(m => m.id==="hall")).filter(m => state.seenMonuments.includes(m.id)).map(m => SECRET?.monuments[m.id]?.title || m.id);
+  const wrapC = (t, font, max) => { x.font = font; const out = []; let line = ""; t.split(" ").forEach(w => { const tr = line ? line+" "+w : w; if (x.measureText(tr).width > max && line){ out.push(line); line = w; } else line = tr; }); if (line) out.push(line); return out; };
+  let ty = sy0 + 132; x.textAlign = "center";
+  const foundLine = names.length ? "Found: " + names.join(", ") : "Setting out from the Gatehouse";
+  wrapC(foundLine, FELL(38, true), Wc-260).slice(0,2).forEach(l => { x.fillStyle = "#F1EDF8"; x.font = FELL(38, true); x.fillText(l, Wc/2, ty); ty += 50; });
+  ty += 14; x.font = SANS(32, 500); x.fillStyle = "#E58AA8";
+  const c2 = cfg(), daysLeft = Math.max(0, Math.ceil((new Date(c2.deadline+"T00:00:00") - new Date(today()+"T00:00:00"))/86400000));
+  const next = state.seenMonuments.includes("hall") ? `Submitted! Congratulations, Dr. ${CONFIG.herName}`
+    : !questTarget() ? `Only the Great Hall is left. ${daysLeft} days to submission`
+    : `Next hidden place opens by ${fmtDate(questDue())}. ${daysLeft} days to submission`;
+  x.fillText(next, Wc/2, ty);
+  return new Promise(r => c.toBlob(r, "image/jpeg", 0.95));
+}
+$("shareBtn").onclick = async () => {
+  const btn = $("shareBtn"), label = btn.innerHTML; btn.textContent = "Painting your academy...";
+  try {
+    const blob = await progressImage(), name = "Doctorate Wizardry " + today() + ".jpg", file = new File([blob], name, { type:"image/jpeg" });
+    if (navigator.canShare && navigator.canShare({ files:[file] })){ try { await navigator.share({ files:[file] }); } catch(e){ if (e.name !== "AbortError") throw e; } }
+    else { const u = URL.createObjectURL(blob), a = document.createElement("a"); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); hint("Saved your progress picture."); }
+  } catch(e){ hint("Couldn't make the picture. Try again in a moment."); }
+  btn.innerHTML = label;
+};
 
 /* ---------- Test mode ---------- */
 if (TEST){
