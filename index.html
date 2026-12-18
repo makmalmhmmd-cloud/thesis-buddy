@@ -52,7 +52,7 @@ header > *{pointer-events:auto}
 .visit-cap{position:absolute;z-index:4;bottom:max(24px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);font-family:var(--fell);font-style:italic;font-size:22px;color:var(--moon);text-shadow:0 2px 14px rgba(20,16,50,.8);display:none;white-space:nowrap}
 body.visiting header,body.visiting .panel,body.visiting .hint,body.visiting .zoom{display:none}
 body.visiting .back,body.visiting .visit-cap{display:block}
-.placebar{position:absolute;z-index:6;top:max(16px,env(safe-area-inset-top));left:50%;transform:translateX(calc(-50% - 190px));display:none;align-items:center;gap:12px;background:var(--gilt);color:var(--ink);border-radius:10px;padding:8px 8px 8px 16px;font-size:16px;font-weight:700;white-space:nowrap;box-shadow:0 6px 24px rgba(20,16,50,.45)}
+.placebar{position:absolute;z-index:6;top:max(132px,calc(env(safe-area-inset-top) + 116px));left:50%;transform:translateX(calc(-50% - 190px));display:none;align-items:center;gap:12px;background:var(--gilt);color:var(--ink);border-radius:10px;padding:8px 8px 8px 16px;font-size:16px;font-weight:700;white-space:nowrap;box-shadow:0 6px 24px rgba(20,16,50,.45)}
 .placebar button{background:var(--ink);color:var(--gilt);border-radius:7px;padding:7px 12px;font-weight:700}
 body.placing .placebar{display:flex}
 body.placing .hint{display:none}
@@ -1043,9 +1043,9 @@ function afterProgress(){
   if (busy()){ apTimer = setTimeout(afterProgress, 700); return; } // wait until the scroll and any magic placement are done
   const queue = [];
   monumentsNewlyComplete().forEach(id => { queue.push(() => showMonument(id, true, next)); if (id==="hall" && SECRET && SECRET.letter) queue.push(() => { closeSheet(); showLetter(true, next); }); });
-  function next(){ const f = queue.shift(); if (f) f(); else { closeSheet(); setTimeout(checkDue, 600); } }
+  function next(){ const f = queue.shift(); if (f) f(); else { closeSheet(); renderPanel(); setTimeout(checkDue, 600); } }
   if (queue.length) next(); else { hearts(); setTimeout(checkDue, 600); }
-  renderQuest();
+  renderPanel();
 }
 function showMonument(id, isNew, cb){
   if (!SECRET) return; const m = SECRET.monuments[id]; if (!m) return;
