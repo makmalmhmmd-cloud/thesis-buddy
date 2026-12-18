@@ -71,6 +71,14 @@ body.placing .hint{display:none}
 .win.small{border:1px solid var(--gilt);color:var(--gilt)}
 .win.big{background:var(--gilt);color:var(--ink)}
 .win:active{transform:scale(.98)}
+.quest{margin:14px 24px 0;padding:14px 16px 13px;border:1px solid rgba(212,175,90,.35);border-radius:12px;background:rgba(42,38,80,.45)}
+.quest .qt{display:flex;justify-content:space-between;align-items:baseline;font-family:var(--fell);font-size:19px;color:var(--moon)}
+.quest .qt span{font-family:var(--sans);font-size:14px;color:var(--gilt)}
+.quest .bar{height:8px;border-radius:4px;background:var(--ink);margin:9px 0 9px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(174,163,216,.18)}
+.quest .bar i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#B8933F,#E9CF8A);transition:width .8s ease}
+.quest p{margin:0;font-size:15px;line-height:1.4;color:var(--wisteria)}
+.quest p + p{margin-top:4px}
+.quest p b{color:var(--moon);font-weight:500}
 .notes-link{display:block;margin:14px 24px 0;font-size:16px;color:var(--ember);text-align:left;padding:4px 0}
 .journal{flex:1;min-height:0;display:flex;flex-direction:column;margin-top:16px;border-top:1px solid var(--gilt-soft);padding:16px 0 0}
 .jhead{display:flex;justify-content:space-between;align-items:baseline;padding:0 24px 8px}
@@ -232,6 +240,7 @@ body.placing .hint{display:none}
         <button class="win small" id="smallBtn"><span class="glyph">&#10022;</span><b>Small win</b><span>clears a patch</span></button>
         <button class="win big" id="bigBtn"><span class="glyph">&#10022;&#10022;</span><b>Big win</b><span>clears a stretch</span></button>
       </div>
+      <div class="quest" id="quest" hidden></div>
       <button class="notes-link" id="notesBtn">&#9825; Messages from Akmal</button>
       <button class="notes-link" id="letterBtn" style="display:none;margin-top:2px;color:var(--gilt)">&#9993; Your letter from Akmal</button>
       <button class="notes-link" id="guideBtn" style="margin-top:2px;color:var(--wisteria)">How the academy works</button>
@@ -411,7 +420,7 @@ function showSetup(){
     if (!d.value || d.value <= today()){ $("setupErr").style.display = "block"; return; }
     state.settings = Object.assign({}, state.settings, { deadline: d.value });
     state.startedAt = state.startedAt || (state.wins[0] && state.wins[0].date) || today();
-    state.setupDone = true; save(); renderPanel();
+    state.setupDone = true; delete state.target; save(); renderPanel();
     $("setup").classList.remove("show"); showGuide(true);
   };
 }
@@ -509,6 +518,7 @@ function showLetter(sealed, cb){
   el.classList.add("show");
 }
 function maybeWelcome(){
+  renderQuest(); setTimeout(checkDue, 1600);
   let seen = false; try { seen = localStorage.getItem("wizardry.welcomed")==="1"; } catch(e){}
   if (!seen && !welcomed){ welcomed = true; try { localStorage.setItem("wizardry.welcomed","1"); } catch(e){} setTimeout(() => showMonument("gatehouse", true), 1300); }
 }
@@ -633,12 +643,56 @@ function frontier(includeHall){
   }
   return f;
 }
+/* ---------- Next hidden place: wins head toward it, and it opens by itself on its date ---------- */
+const QUEST = () => MONUMENTS.filter(m => m.id!=="gatehouse" && m.id!=="hall");
+const rectCells = m => { const o=[]; for (let x=m.cells[0];x<=m.cells[2];x++) for (let y=m.cells[1];y<=m.cells[3];y++) o.push(idx(x,y)); return o; };
+const rectDist = (i,m) => Math.max(0, m.cells[0]-cx(i), cx(i)-m.cells[2]) + Math.max(0, m.cells[1]-cy(i), cy(i)-m.cells[3]);
+function pathTo(m){ // shortest run of unexplored cells from the explored area into the place
+  const prev = new Map(), q = [];
+  exploredSet.forEach(i => { prev.set(i, -1); q.push(i); });
+  for (let h=0; h<q.length; h++){ const i = q[h]; if (!exploredSet.has(i) && rectDist(i,m)===0){ const p=[]; let c=i; while (c!==-1 && !exploredSet.has(c)){ p.push(c); c = prev.get(c); } return p.reverse(); }
+    for (const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){ const nx=cx(i)+dx, ny=cy(i)+dy; if (nx<0||ny<0||nx>=N||ny>=N) continue; const j=idx(nx,ny); if (prev.has(j) || inRect(j,HALL)) continue; prev.set(j,i); q.push(j); } }
+  return [];
+}
+function questLeft(m){ const p = pathTo(m), set = new Set(p); rectCells(m).forEach(i => { if (!exploredSet.has(i)) set.add(i); }); return set.size; }
+function questTarget(){
+  const open = QUEST().filter(m => !state.seenMonuments.includes(m.id)); if (!open.length) return null;
+  let t = open.find(m => m.id===state.target);
+  if (!t){ t = open.map(m => ({ m, left: questLeft(m) })).sort((a,b) => a.left-b.left)[0].m; state.target = t.id; state.targetTotal = Math.max(1, questLeft(t)); save(); }
+  return t;
+}
+function questDue(){
+  const c = cfg(), found = QUEST().filter(m => state.seenMonuments.includes(m.id)).length;
+  const start = new Date((state.startedAt || today())+"T00:00:00").getTime(), end = new Date(c.deadline+"T00:00:00").getTime();
+  return ymd(new Date(start + (end-start) * (found+1) / (QUEST().length+1)));
+}
+function checkDue(){ // past its date and still hidden: the mist gives it up
+  const t = questTarget(); if (!t || !state.setupDone || today() < questDue()) return false;
+  const cells = [...pathTo(t), ...rectCells(t).filter(i => !exploredSet.has(i))], now = performance.now();
+  cells.forEach((i,k) => { exploredSet.add(i); revealing.push({ i, t: now + k*120 }); });
+  state.explored = [...exploredSet]; state.autoOpened = (state.autoOpened||[]).concat(t.id); fogDirty = true; layoutView(); save();
+  hint("The mist couldn't keep this one hidden any longer."); setTimeout(afterProgress, 900); return true;
+}
+function renderQuest(){
+  const q = $("quest"); if (!SECRET || !state.setupDone){ q.hidden = true; return; }
+  const t = questTarget();
+  if (!t){ q.hidden = false; q.innerHTML = state.seenMonuments.includes("hall") ? `<div class="qt">Every place found</div><p>The whole academy is yours, Dr. ${esc(CONFIG.herName)}.</p>`
+    : `<div class="qt">Only the Great Hall is left</div><p>It opens on the day you tap <b>I submitted my thesis</b>.</p>`; return; }
+  const left = questLeft(t), total = Math.max(left, state.targetTotal||left), pct = Math.round((1 - left/total)*100);
+  const sm = Math.max(1, Math.ceil(left/1.5)), bg = Math.max(1, Math.ceil(left/4.5)), found = QUEST().filter(m => state.seenMonuments.includes(m.id)).length;
+  q.hidden = false;
+  q.innerHTML = `<div class="qt">Next hidden place <span>${found} of ${QUEST().length} found</span></div>
+    <div class="bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
+    <p><b>${left} ${left===1?"patch":"patches"} to go.</b> About ${sm} small ${sm===1?"win":"wins"} or ${bg} big ${bg===1?"win":"wins"}.</p>
+    <p>If the mist is slow, it opens by itself on <b>${fmtDate(questDue())}</b>.</p>`;
+}
 function explore(n, includeHall){
   const got = [];
   for (let k=0;k<n;k++){
     const f = frontier(includeHall); if (!f.length) break;
-    const dmin = Math.min(...f.map(i => DIST[i]));
-    const w = f.map(i => Math.exp(-(DIST[i]-dmin)/2.2) * (M.path[cy(i)][cx(i)] ? 1.6 : 1));
+    const T = questTarget(), dmin = Math.min(...f.map(i => DIST[i]));
+    const tmin = T ? Math.min(...f.map(i => rectDist(i,T))) : 0;
+    const w = f.map(i => (T ? Math.exp(-(rectDist(i,T)-tmin)/0.9) + 0.04*Math.exp(-(DIST[i]-dmin)/2.2) : Math.exp(-(DIST[i]-dmin)/2.2)) * (M.path[cy(i)][cx(i)] ? 1.4 : 1));
     let r = Math.random()*w.reduce((a,b)=>a+b,0), pick = f[0];
     for (let j=0;j<f.length;j++){ r -= w[j]; if (r<=0){ pick = f[j]; break; } }
     exploredSet.add(pick); got.push(pick);
@@ -663,7 +717,7 @@ function monumentsNewlyComplete(){
   MONUMENTS.forEach(m => {
     if (state.seenMonuments.includes(m.id)) return;
     let all = true; for (let x=m.cells[0];x<=m.cells[2];x++) for (let y=m.cells[1];y<=m.cells[3];y++) if (!exploredSet.has(idx(x,y))) all = false;
-    if (all){ state.seenMonuments.push(m.id); out.push(m.id); }
+    if (all){ state.seenMonuments.push(m.id); out.push(m.id); if (state.target===m.id){ delete state.target; delete state.targetTotal; } }
   });
   save(); return out;
 }
@@ -950,11 +1004,13 @@ function afterProgress(){
   monumentsNewlyComplete().forEach(id => { queue.push(() => showMonument(id, true, next)); if (id==="hall" && SECRET && SECRET.letter) queue.push(() => { closeSheet(); showLetter(true, next); }); });
   function next(){ const f = queue.shift(); if (f) f(); else closeSheet(); }
   if (queue.length) next(); else hearts();
+  renderQuest();
 }
 function showMonument(id, isNew, cb){
   if (!SECRET) return; const m = SECRET.monuments[id]; if (!m) return;
   if (isNew){ sparkles(true); const mm = MONUMENTS.find(x => x.id===id); const [ax,ay] = mapPt(mm.at[0],mm.at[1],mm.at[2]*0.5); panTo(ax,ay); }
-  openSheet(`<div class="muted">${isNew ? "&#10022; You discovered" : "&#10022;"}</div><h2>${esc(m.title)}</h2>
+  const auto = isNew && (state.autoOpened||[]).includes(id);
+  openSheet(`<div class="muted">${auto ? "&#10022; The mist lifted on its own" : isNew ? "&#10022; You discovered" : "&#10022;"}</div><h2>${esc(m.title)}</h2>
     <div class="note-card">${esc(m.akmal)}<div class="from">Love, ${CONFIG.fromName}</div></div>
     ${m.aisha || m.audio ? `<div class="note-card aisha">${m.aisha ? esc(m.aisha) : `A message from ${CONFIG.kidName}`}${m.audio ? `<button class="aisha-play" id="aPlay">&#9654; Play ${CONFIG.kidName}'s voice</button>` : ""}${id==="hall" && SECRET.extras && SECRET.extras.woaini ? `<button class="aisha-play" id="aPlay2"></button>` : ""}<div class="from">From ${CONFIG.kidName}</div></div>` : ""}
     <button class="close" id="mOk">${cb ? "Continue" : "Close"}</button>`);
@@ -996,7 +1052,7 @@ function renderHeader(){
   if (c.deadline){ const diff = Math.ceil((new Date(c.deadline+"T00:00:00") - new Date(today()+"T00:00:00"))/86400000); $("daysChip").textContent = `${Math.max(0,diff)} ${c.deadlineLabel}`; }
   if (SECRET){ const d = Math.floor(Date.now()/86400000); $("daily").innerHTML = `${esc(SECRET.daily[d % SECRET.daily.length])}<small>${CONFIG.fromName}</small>`; }
 }
-function renderPanel(){ renderHeader(); renderJournal();
+function renderPanel(){ renderHeader(); renderJournal(); renderQuest();
   $("letterBtn").style.display = (SECRET && SECRET.letter && state.seenMonuments.includes("hall")) ? "" : "none"; }
 $("letterBtn").onclick = () => showLetter(false);
 
@@ -1030,7 +1086,7 @@ if (TEST){
     setTimeout(afterProgress, 2200);
   };
   const paceHint = () => { const p = paceInfo(); hint(`Test date ${fmtDate(today())}. The mist allows ${p.allowed} patches so far, ${p.e} cleared.`); };
-  $("testDays").onclick = () => { try { localStorage.setItem("wizardry.tshift", tshift()+30); } catch(e){} renderPanel(); paceHint(); };
+  $("testDays").onclick = () => { try { localStorage.setItem("wizardry.tshift", tshift()+30); } catch(e){} renderPanel(); paceHint(); checkDue(); };
   let armed=null; const rb=$("testReset");
   rb.onclick = () => { if (!armed){ rb.textContent="Tap again"; armed=setTimeout(()=>{armed=null; rb.textContent="Reset";},3000); return; } clearTimeout(armed); armed=null; rb.textContent="Reset"; try { localStorage.removeItem("wizardry.tshift"); localStorage.removeItem("wizardry.welcomed"); } catch(e){} welcomed = false; resetAll(); state.setupDone = false; delete state.startedAt; save(); showSetup(); };
   $("timeChip").onclick = () => { const ps = [null,{ name:"Daytime", night:false, sky:["#BFD9F2","#EEF3FA"], tint:null },{ name:"Starry night", night:true, sky:["#141A36","#2A2A55"], tint:null },{ name:"Golden hour", night:false, sky:["#F6C9A6","#F3E6EE"], tint:"rgba(255,160,80,.12)" }]; const i = ps.findIndex(p => JSON.stringify(p)===JSON.stringify(forcePeriod)); forcePeriod = ps[(i+1)%ps.length]; renderHeader(); };
