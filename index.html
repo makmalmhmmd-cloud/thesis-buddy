@@ -67,7 +67,15 @@ body.placing .hint{display:none}
 .win{border-radius:12px;padding:16px 10px 14px;text-align:center;line-height:1.15}
 .win .glyph{display:block;font-size:22px;letter-spacing:4px;margin-bottom:4px}
 .win b{display:block;font-family:var(--fell);font-weight:400;font-size:24px}
-.win span{display:block;font-size:13.5px;margin-top:3px;opacity:.75}
+.win span{display:block;font-size:13.5px;margin-top:5px;opacity:.8;line-height:1.3}
+.submit{position:relative;overflow:hidden;display:block;width:calc(100% - 48px);margin:10px 24px 0;padding:13px 14px;border-radius:12px;border:1px solid #E58AA8;
+  background:linear-gradient(135deg,#8E1B34,#B3263F 45%,#7A1530);color:#FBE9EE;font-family:var(--fell);font-size:20px;box-shadow:0 4px 18px rgba(179,38,63,.35)}
+.submit small{display:block;font-family:var(--sans);font-size:13px;opacity:.85;margin-top:2px}
+.submit::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.35),transparent);transform:skewX(-18deg);animation:shine 3.6s ease-in-out infinite}
+@keyframes shine{0%,55%{left:-60%}100%{left:130%}}
+@media (prefers-reduced-motion:reduce){.submit::after{animation:none;display:none}}
+.submit:active{transform:scale(.98)}
+#subGo:disabled{opacity:.45}
 .win.small{border:1px solid var(--gilt);color:var(--gilt)}
 .win.big{background:var(--gilt);color:var(--ink)}
 .win:active{transform:scale(.98)}
@@ -237,9 +245,10 @@ body.placing .hint{display:none}
     <aside class="panel">
       <div class="daily" id="daily"></div>
       <div class="wins">
-        <button class="win small" id="smallBtn"><span class="glyph">&#10022;</span><b>Small win</b><span>clears a patch</span></button>
-        <button class="win big" id="bigBtn"><span class="glyph">&#10022;&#10022;</span><b>Big win</b><span>clears a stretch</span></button>
+        <button class="win small" id="smallBtn"><span class="glyph">&#10022;</span><b>Small win</b><span>Opened the doc, read a paper, a good supervisor chat</span></button>
+        <button class="win big" id="bigBtn"><span class="glyph">&#10022;&#10022;</span><b>Big win</b><span>A chapter draft, an approval, a paper out the door</span></button>
       </div>
+      <button class="submit" id="submitBtn">&#10022; I submitted my thesis<small>Only for the real day</small></button>
       <div class="quest" id="quest" hidden></div>
       <button class="notes-link" id="notesBtn">&#9825; Messages from Akmal</button>
       <button class="notes-link" id="letterBtn" style="display:none;margin-top:2px;color:var(--gilt)">&#9993; Your letter from Akmal</button>
@@ -440,7 +449,7 @@ function showGuide(first){
     <h3>One place at a time</h3>
     <p>The hidden places are spread across your whole journey to submission, and they wake up one at a time. The card under the win buttons shows how close you are to the next one and roughly how many wins it'll take. Find it early and the next one sleeps until its date. Get busy and fall behind, and it opens by itself on the date shown, so something special is always on its way.</p>
     <h3>The Great Hall waits for the end</h3>
-    <p>The biggest building only opens when you tap <b>Big win</b>, then <b>I submitted my thesis</b>. That one's the real prize, so save it for the real day.</p>
+    <p>The biggest building only opens when you tap the red <b>I submitted my thesis</b> button. That one's the real prize, so save it for the real day.</p>
     <h3>Walk the grounds</h3>
     <p>Whenever you need a break, take a walk with the three of us around everything you've uncovered.</p>
     <p class="sign">I'm with you the whole way. ${me}</p>
@@ -978,14 +987,28 @@ function winSheet(wi, isNew){
   };
 }
 $("smallBtn").onclick = () => { if (!frontier(false).length){ hint("Only the Great Hall is left. It opens on submission day."); } const wi = unfog("small"); setTimeout(() => winSheet(wi, true), 1500); };
-$("bigBtn").onclick = () => {
-  openSheet(`<h2>A big win!</h2><div class="muted" style="margin-bottom:12px">Big wins clear a large patch of mist.</div>
-    <button class="btn btn-purple" style="width:100%" id="bGo">&#10022;&#10022; Clear the mist</button>
-    ${exploredSet.size < N*N ? `<button class="btn btn-gold" style="width:100%;margin-top:10px" id="bFinal">&#10022; I submitted my thesis</button><div class="muted" style="margin-top:6px;text-align:center">Only for the real thing. It opens the Great Hall.</div>` : ""}
+$("bigBtn").onclick = () => { if (!frontier(false).length){ hint("Only the Great Hall is left. It opens on submission day."); } const wi = unfog("big"); setTimeout(() => winSheet(wi, true), 1800); };
+$("submitBtn").onclick = () => {
+  const start = state.startedAt || today();
+  openSheet(`<h2>Did you really submit?</h2>
+    <div class="muted" style="margin-bottom:12px">This opens the Great Hall, and there's a big surprise waiting inside. It only happens once, so no peeking and no cheating!</div>
+    <label class="muted" for="subDate" style="display:block;margin-bottom:6px">When did you submit?</label>
+    <input class="txt" id="subDate" type="date" min="${start}" max="${today()}" aria-label="Submission date">
+    <div class="err" id="subErr">Pick the day you actually submitted.</div>
+    <button class="btn" id="subGo" style="width:100%;margin-top:14px;background:#B3263F;color:#FBE9EE" disabled>Yes, I really submitted it</button>
     <button class="close" onclick="closeSheet()">Not yet</button>`);
-  $("bGo").onclick = () => { closeSheet(); const wi = unfog("big"); setTimeout(() => winSheet(wi, true), 1800); };
-  if ($("bFinal")){ let armed = false; $("bFinal").onclick = () => { if (!armed){ armed = true; $("bFinal").textContent = "Tap again to open the Great Hall"; return; } closeSheet(); const wi = unfog("big", true); state.wins[wi].text = "Submitted my thesis"; save(); setTimeout(() => winSheet(wi, true), 3200); }; }
+  const d = $("subDate"), go = $("subGo");
+  const ok = () => !!d.value && d.value <= today() && d.value >= start;
+  d.oninput = d.onchange = () => { go.disabled = !ok(); $("subErr").style.display = d.value && !ok() ? "block" : "none"; };
+  let armed = false;
+  go.onclick = () => {
+    if (!ok()) return;
+    if (!armed){ armed = true; go.textContent = "Last check: tap again to open the Great Hall"; return; }
+    closeSheet(); const wi = unfog("big", true); state.wins[wi].text = "Submitted my thesis"; state.wins[wi].date = d.value; state.submittedOn = d.value; save();
+    setTimeout(() => winSheet(wi, true), 3200);
+  };
 };
+
 
 /* ---------- Placing touches ---------- */
 let placing = null;
@@ -1070,6 +1093,7 @@ function renderHeader(){
   if (SECRET){ const d = Math.floor(Date.now()/86400000); $("daily").innerHTML = `${esc(SECRET.daily[d % SECRET.daily.length])}<small>${CONFIG.fromName}</small>`; }
 }
 function renderPanel(){ renderHeader(); renderJournal(); renderQuest();
+  $("submitBtn").hidden = state.seenMonuments.includes("hall");
   $("letterBtn").style.display = (SECRET && SECRET.letter && state.seenMonuments.includes("hall")) ? "" : "none"; }
 $("letterBtn").onclick = () => showLetter(false);
 
