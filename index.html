@@ -471,22 +471,13 @@ async function letterImage(){
   return new Promise(r => c.toBlob(r, "image/jpeg", 0.9));
 }
 async function saveLetterImage(btn){
-  const label = btn.textContent; btn.textContent = "Making your image..."; btn.disabled = true;
+  const label = btn.textContent; btn.textContent = "Saving..."; btn.disabled = true;
   try {
     const blob = await letterImage(), name = "Letter from " + CONFIG.fromName + ".jpg";
-    const file = new File([blob], name, { type: "image/jpeg" });
-    if (navigator.canShare && navigator.canShare({ files:[file] })){
-      try { await navigator.share({ files:[file] }); } catch(e){ if (e.name !== "AbortError") throw e; }
-    } else {
-      const u = URL.createObjectURL(blob), ov = document.createElement("div");
-      ov.style.cssText = "position:fixed;inset:0;z-index:60;background:rgba(18,16,42,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px;gap:14px";
-      ov.innerHTML = `<img src="${u}" alt="Your letter" style="max-width:100%;max-height:72vh;border-radius:8px;box-shadow:0 10px 30px rgba(0,0,0,.5)">
-        <div style="color:var(--moon);font-family:var(--sans);text-align:center">Press and hold the image to save it to Photos.</div>
-        <a download="${name}" href="${u}" class="btn btn-gold" style="text-decoration:none;max-width:320px;width:100%;text-align:center">Download</a>
-        <button class="btn" style="max-width:320px;width:100%;background:transparent;color:var(--moon);border:1px solid var(--wisteria)">Close</button>`;
-      ov.querySelector("button").onclick = () => { ov.remove(); URL.revokeObjectURL(u); };
-      document.body.appendChild(ov);
-    }
+    const u = URL.createObjectURL(blob), link = document.createElement("a");
+    link.href = u; link.download = name; document.body.appendChild(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(u), 60000);
+    btn.textContent = "Saved \u2665"; await new Promise(r => setTimeout(r, 1800));
   } catch(e){ hint("Couldn't make the image. Try again in a moment."); }
   btn.textContent = label; btn.disabled = false;
 }
@@ -505,7 +496,7 @@ function showLetter(sealed, cb){
     P.innerHTML = `<div class="congrats"><div class="big">Congratulations!</div><div class="who">Dr. ${esc(CONFIG.herName)}</div></div>
       <div class="portrait" style="transform:none"><div class="ph" id="letPh" role="img" aria-label="${esc(CONFIG.herName)} in her graduation robe with ${CONFIG.kidName} and ${CONFIG.fromName}"></div></div>
       <p class="sign" style="text-align:center">Love, ${esc(L.sign || CONFIG.fromName)} and ${CONFIG.kidName}</p>
-      <button class="btn" id="letSave" style="width:100%;margin-top:14px;background:transparent;color:#2A2146;border:1px solid #A8842F;font-family:var(--sans)">Save as image</button>
+      <button class="btn" id="letSave" style="width:100%;margin-top:14px;background:transparent;color:#2A2146;border:1px solid #A8842F;font-family:var(--sans)">Save This Memory</button>
       <button class="btn btn-gold" id="letGo" style="margin-top:10px">${cb ? "Continue" : "Close"}</button>`;
     P.scrollTop = 0; sparkles(true); hearts(); $("letGo").onclick = done; $("letSave").onclick = () => saveLetterImage($("letSave"));
     audioUrl(X.letterphoto).then(u => { const ph = $("letPh"); if (ph){ ph.style.backgroundImage = `url(${u})`; ph.classList.add("in"); } }).catch(() => {});
