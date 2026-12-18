@@ -118,6 +118,9 @@ body.placing .hint{display:none}
 .close{display:block;margin:18px 0 0 auto;color:var(--wisteria);font-size:16px;padding:8px 4px}
 .lbl{font-size:15px;font-weight:500;color:var(--moon);margin:18px 0 8px}
 .lbl .muted{font-size:14px}
+.dsel{display:grid;grid-template-columns:1fr 1.7fr 1.25fr;gap:8px;width:100%}
+.dsel select{width:100%;font:inherit;font-size:17px;padding:12px 30px 12px 12px;border-radius:10px;border:1px solid var(--gilt-soft);background:var(--ink-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23D4AF5A' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 11px center;color:var(--moon);-webkit-appearance:none;appearance:none}
+.lock .dsel{margin-top:24px}
 .txt{width:100%;font-size:17px;padding:13px 15px;border-radius:10px;border:1px solid var(--gilt-soft);background:var(--ink-2);color:var(--moon);-webkit-user-select:text;user-select:text}
 .txt::placeholder{color:rgba(174,163,216,.7)}
 .quick{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
@@ -278,7 +281,7 @@ body.placing .hint{display:none}
   <div class="sigil">&#10022;&#10022;&#10022;</div>
   <h2>One thing first</h2>
   <div class="muted">When do you plan to submit your thesis?</div>
-  <input class="txt" id="setupDate" type="date" aria-label="Submission date">
+  <input id="setupDate" type="hidden">
   <div class="err" id="setupErr">Pick a date in the future.</div>
   <div class="when" id="setupWhen"></div>
   <button class="btn btn-purple" id="setupBtn">Set my submission date</button>
@@ -347,6 +350,22 @@ function save(){ try { localStorage.setItem(KEY, JSON.stringify(state)); } catch
 let state = load();
 let exploredSet = new Set(state.explored);
 const cfg = () => Object.assign({}, CONFIG, state.settings || {});
+/* Day / month / year dropdowns (Safari's date wheel hides the days) */
+function dateSelects(input, y0, y1){
+  const box = document.createElement("div"); box.className = "dsel"; box.setAttribute("role","group"); box.setAttribute("aria-label","Date");
+  const MON = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+  const mk = (lab, opts) => { const s = document.createElement("select"); s.setAttribute("aria-label", lab); s.innerHTML = `<option value="">${lab}</option>` + opts.map(([v,t]) => `<option value="${v}">${t}</option>`).join(""); return s; };
+  const d = mk("Day", Array.from({length:31}, (_,i) => [i+1, i+1])), m = mk("Month", MON.map((t,i) => [i+1, t])), y = mk("Year", Array.from({length:y1-y0+1}, (_,i) => [y0+i, y0+i]));
+  box.append(d, m, y); input.insertAdjacentElement("afterend", box);
+  if (input.value){ const [yy,mm,dd] = input.value.split("-").map(Number); y.value = yy; m.value = mm; d.value = dd; }
+  const sync = () => {
+    const ok = d.value && m.value && y.value && +d.value <= new Date(+y.value, +m.value, 0).getDate(); // no 31 February
+    input.value = ok ? `${y.value}-${String(m.value).padStart(2,"0")}-${String(d.value).padStart(2,"0")}` : "";
+    input.dispatchEvent(new Event("change"));
+  };
+  [d,m,y].forEach(s => s.onchange = sync);
+  return box;
+}
 /* Time (test mode can jump forward) */
 const tshift = () => { if (!TEST) return 0; try { return +localStorage.getItem("wizardry.tshift") || 0; } catch(e){ return 0; } };
 const nowMs = () => Date.now() + tshift()*86400000;
@@ -422,7 +441,9 @@ function afterUnlock(){
   if (!state.setupDone) showSetup(); else maybeWelcome();
 }
 function showSetup(){
-  const d = $("setupDate"); d.min = ymd(new Date(nowMs() + 86400000)); d.value = (state.settings||{}).deadline || "";
+  const d = $("setupDate"); d.value = (state.settings||{}).deadline || "";
+  if (d.nextElementSibling && d.nextElementSibling.classList.contains("dsel")) d.nextElementSibling.remove();
+  { const yr = +today().slice(0,4); dateSelects(d, yr, yr+6); }
   const upd = () => { $("setupErr").style.display = "none"; if (!d.value){ $("setupWhen").textContent = ""; return; }
     const days = Math.ceil((new Date(d.value+"T00:00:00") - new Date(today()+"T00:00:00"))/86400000);
     $("setupWhen").textContent = days > 0 ? `That's ${days} days from today.` : ""; };
@@ -997,11 +1018,11 @@ $("submitBtn").onclick = () => {
   openSheet(`<h2>Did you really submit?</h2>
     <div class="muted" style="margin-bottom:12px">This opens the Great Hall, and there's a big surprise waiting inside. It only happens once, so no peeking and no cheating!</div>
     <label class="muted" for="subDate" style="display:block;margin-bottom:6px">When did you submit?</label>
-    <input class="txt" id="subDate" type="date" min="${start}" max="${today()}" aria-label="Submission date">
+    <input id="subDate" type="hidden">
     <div class="err" id="subErr">Pick the day you actually submitted.</div>
     <button class="btn" id="subGo" style="width:100%;margin-top:14px;background:#B3263F;color:#FBE9EE" disabled>Yes, I really submitted it</button>
     <button class="close" onclick="closeSheet()">Not yet</button>`);
-  const d = $("subDate"), go = $("subGo");
+  const d = $("subDate"), go = $("subGo"); dateSelects(d, +start.slice(0,4), +today().slice(0,4));
   const ok = () => !!d.value && d.value <= today() && d.value >= start;
   d.oninput = d.onchange = () => { go.disabled = !ok(); $("subErr").style.display = d.value && !ok() ? "block" : "none"; };
   let armed = false;
@@ -1106,11 +1127,12 @@ $("visitBtn").onclick = startVisit; $("backBtn").onclick = stopVisit;
 $("gearBtn").onclick = () => {
   const c = cfg();
   openSheet(`<h2>Settings</h2><div class="form">
-    <label>Submission date</label><input class="txt" id="sDate" type="date" value="${c.deadline}">
+    <label>Submission date</label><input id="sDate" type="hidden" value="${c.deadline}">
     <label>Countdown label</label><input class="txt" id="sLabel" value="${esc(c.deadlineLabel)}">
     <button class="btn btn-purple" style="margin-top:16px" id="sSave">Save</button>
     <button class="danger" id="sLock">Lock the school (forget the password on this device)</button>
     <button class="danger" id="sReset">Reset the whole school</button></div>`);
+  { const yr = +today().slice(0,4); dateSelects($("sDate"), Math.min(yr, +c.deadline.slice(0,4)), yr+6); }
   $("sSave").onclick = () => { if ($("sDate").value) state.settings = Object.assign({}, state.settings, { deadline:$("sDate").value, deadlineLabel:$("sLabel").value.trim()||CONFIG.deadlineLabel }); save(); renderPanel(); closeSheet(); };
   $("sLock").onclick = () => { try { localStorage.removeItem("wizardry.pw"); localStorage.removeItem("wizardry.k"); } catch(e){} location.reload(); };
   let armed=false; $("sReset").onclick = () => { if (!armed){ armed=true; $("sReset").textContent="Tap again to really reset"; return; } resetAll(); closeSheet(); };
