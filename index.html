@@ -1184,14 +1184,16 @@ async function progressImage(){
   return new Promise(r => c.toBlob(r, "image/jpeg", 0.95));
 }
 $("shareBtn").onclick = async () => {
-  const btn = $("shareBtn"), label = btn.innerHTML; btn.textContent = "Painting the grounds...";
+  const btn = $("shareBtn"), label = btn.innerHTML; btn.textContent = "Painting the grounds..."; btn.disabled = true;
   try {
-    const blob = await progressImage(), name = "School of Higher Sorcery and Citations " + today() + ".jpg", file = new File([blob], name, { type:"image/jpeg" });
-    if (navigator.canShare && navigator.canShare({ files:[file] })){ try { await navigator.share({ files:[file] }); } catch(e){ if (e.name !== "AbortError") throw e; } }
-    else { const u = URL.createObjectURL(blob), a = document.createElement("a"); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); hint("Saved your progress picture."); }
+    const blob = await progressImage(), name = "School of Higher Sorcery and Citations " + today() + ".jpg";
+    const u = URL.createObjectURL(blob), a = document.createElement("a"); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(u), 60000);
+    btn.textContent = "Saved \u2665"; await new Promise(r => setTimeout(r, 1800));
   } catch(e){ hint("Couldn't make the picture. Try again in a moment."); }
-  btn.innerHTML = label;
+  btn.innerHTML = label; btn.disabled = false;
 };
+
 
 /* ---------- Test mode ---------- */
 if (TEST){
