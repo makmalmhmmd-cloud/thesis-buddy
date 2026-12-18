@@ -939,6 +939,7 @@ function revealCount(size){
   return Math.min(base, questLeft(t));                    // never spill past the place she's heading to
 }
 function unfog(size, final){
+  sheetDue = true;
   let cells;
   if (final){ cells = []; const now = performance.now(); for (let i=0;i<N*N;i++) if (!exploredSet.has(i)){ exploredSet.add(i); cells.push(i); revealing.push({ i, t: now + (DIST[i]||0)*80 }); } state.explored = [...exploredSet]; fogDirty = true; }
   else cells = explore(revealCount(size), false);
@@ -949,6 +950,7 @@ function unfog(size, final){
   return state.wins.length-1;
 }
 function winSheet(wi, isNew){
+  sheetDue = false;
   const w = state.wins[wi], n = w.cells.length;
   let pick = null;
   openSheet(`<div class="muted">${isNew ? (w.final ? "&#10022; The last of the mist is gone" : `&#10022; ${n ? (n===1 ? "A patch" : n+" patches") + " of mist cleared" : (frontier(false).length ? "The mist is resting" : "The mist has nowhere left to go")}`) : fmtDate(w.date)}</div>
@@ -997,7 +999,12 @@ function endPlacing(){ const p = placing; placing = null; document.body.classLis
 $("placeCancel").onclick = () => { const p = endPlacing(); hint(DEFAULT_HINT); if (p && p.thenProgress) setTimeout(afterProgress, 300); };
 
 /* ---------- Monuments ---------- */
+let apTimer = null;
+let sheetDue = false; // a win's scroll is about to open
+const busy = () => sheetDue || $("overlay").classList.contains("show") || !!placing || ["guide","letter","setup"].some(id => $(id).classList.contains("show"));
 function afterProgress(){
+  clearTimeout(apTimer);
+  if (busy()){ apTimer = setTimeout(afterProgress, 700); return; } // wait until the scroll and any magic placement are done
   const queue = [];
   monumentsNewlyComplete().forEach(id => { queue.push(() => showMonument(id, true, next)); if (id==="hall" && SECRET && SECRET.letter) queue.push(() => { closeSheet(); showLetter(true, next); }); });
   function next(){ const f = queue.shift(); if (f) f(); else { closeSheet(); setTimeout(checkDue, 600); } }
@@ -1077,8 +1084,8 @@ function resetAll(){ state = Object.assign(fresh(state.settings), { setupDone:tr
 if (TEST){
   ["testWins","testMile","testClear","testDays","testReset"].forEach(id => $(id).style.display = "inline-block");
   $("testWins").onclick = () => { const t = ["Opened the doc","Wrote 300 words","Read 2 papers","Fixed the figures","Supervisor meeting","Rested without guilt"];
-    for (let k=0;k<5;k++){ const wi = unfog("small"); state.wins[wi].text = t[Math.floor(Math.random()*t.length)]; } save(); renderPanel(); setTimeout(afterProgress, 1500); };
-  $("testMile").onclick = () => { const wi = unfog("big"); state.wins[wi].text = "Finished a chapter draft (test)"; save(); renderPanel(); setTimeout(afterProgress, 1800); };
+    for (let k=0;k<5;k++){ const wi = unfog("small"); state.wins[wi].text = t[Math.floor(Math.random()*t.length)]; } sheetDue = false; closeSheet(); save(); renderPanel(); setTimeout(afterProgress, 1500); };
+  $("testMile").onclick = () => { const wi = unfog("big"); state.wins[wi].text = "Finished a chapter draft (test)"; save(); renderPanel(); setTimeout(() => winSheet(wi, true), 1800); };
   $("testClear").onclick = () => {
     const now = performance.now(), cells = [];
     for (let i=0;i<N*N;i++) if (!exploredSet.has(i)){ exploredSet.add(i); cells.push(i); revealing.push({ i, t: now + (DIST[i]||0)*70 }); }
