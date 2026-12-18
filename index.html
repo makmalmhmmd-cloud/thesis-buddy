@@ -322,12 +322,13 @@ const MILESTONES = [
   { id:"submitted", name:"Thesis submitted",                    repeat:false, final:true }
 ];
 const MONUMENTS = [
+  // listed in the order she uncovers them
   { id:"gatehouse",  cells:[7,17,12,19], at:[10,17.5,3.6] },
+  { id:"lake",       cells:[12,12,15,15],at:[14.2,13.4,1.4] },
+  { id:"owl",        cells:[15,3,17,6],  at:[16.5,4.5,3.4] },
   { id:"greenhouses",cells:[1,13,4,16],  at:[2.8,14.5,1.9] },
   { id:"forest",     cells:[0,7,4,11],   at:[2.5,9.5,2.2] },
-  { id:"lake",       cells:[12,12,15,15],at:[14.2,13.4,1.4] },
   { id:"library",    cells:[5,6,8,8],    at:[6.5,7,4.6] },
-  { id:"owl",        cells:[15,3,17,6],  at:[16.5,4.5,3.4] },
   { id:"astronomy",  cells:[1,0,4,3],    at:[2.5,1.5,9.6] },
   { id:"hall",       cells:[7,0,12,4],   at:[10,2,7.0] }
 ];
@@ -684,18 +685,19 @@ function frontier(includeHall){
 const QUEST = () => MONUMENTS.filter(m => m.id!=="gatehouse" && m.id!=="hall");
 const rectCells = m => { const o=[]; for (let x=m.cells[0];x<=m.cells[2];x++) for (let y=m.cells[1];y<=m.cells[3];y++) o.push(idx(x,y)); return o; };
 const rectDist = (i,m) => Math.max(0, m.cells[0]-cx(i), cx(i)-m.cells[2]) + Math.max(0, m.cells[1]-cy(i), cy(i)-m.cells[3]);
-function pathTo(m){ // shortest run of unexplored cells from the explored area into the place
+function pathTo(m, loose){ // shortest run of unexplored cells from the explored area into the place
   const prev = new Map(), q = [];
+  const avoid = loose ? [] : MONUMENTS.filter(o => o.id!==m.id && !state.seenMonuments.includes(o.id)); // never cut through another hidden place
   exploredSet.forEach(i => { prev.set(i, -1); q.push(i); });
   for (let h=0; h<q.length; h++){ const i = q[h]; if (!exploredSet.has(i) && rectDist(i,m)===0){ const p=[]; let c=i; while (c!==-1 && !exploredSet.has(c)){ p.push(c); c = prev.get(c); } return p.reverse(); }
-    for (const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){ const nx=cx(i)+dx, ny=cy(i)+dy; if (nx<0||ny<0||nx>=N||ny>=N) continue; const j=idx(nx,ny); if (prev.has(j) || inRect(j,HALL)) continue; prev.set(j,i); q.push(j); } }
-  return [];
+    for (const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){ const nx=cx(i)+dx, ny=cy(i)+dy; if (nx<0||ny<0||nx>=N||ny>=N) continue; const j=idx(nx,ny); if (prev.has(j) || inRect(j,HALL) || (!exploredSet.has(j) && avoid.some(o => rectDist(j,o)===0))) continue; prev.set(j,i); q.push(j); } }
+  return loose ? [] : pathTo(m, true);
 }
 function questLeft(m){ const p = pathTo(m), set = new Set(p); rectCells(m).forEach(i => { if (!exploredSet.has(i)) set.add(i); }); return set.size; }
 function questTarget(){
   const open = QUEST().filter(m => !state.seenMonuments.includes(m.id)); if (!open.length) return null;
-  let t = open.find(m => m.id===state.target);
-  if (!t){ t = open.map(m => ({ m, left: questLeft(m) })).sort((a,b) => a.left-b.left)[0].m; state.target = t.id; state.targetTotal = Math.max(1, questLeft(t)); save(); }
+  const t = open[0]; // fixed order: lake, owl tower, greenhouses, forest, library, astronomy tower
+  if (state.target !== t.id){ state.target = t.id; state.targetTotal = Math.max(1, questLeft(t)); save(); }
   return t;
 }
 function questDate(k){ // k-th slice of the journey (0 = start, 7 = submission date)
